@@ -215,3 +215,7 @@ msgstr "Phiên đăng nhập thiếu thông tin '{}'."
 #, python-brace-format
 msgid "Token '{}' claim has expired"
 msgstr "Thông tin '{}' trong phiên đăng nhập đã hết hạn."
+
+#: .\shared_kernel\services.py:20
+msgid "System"
+msgstr "Hệ thống"
