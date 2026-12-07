@@ -17,6 +17,7 @@ Mounted from `config/urls.py`.
 | OpenAPI schema | `/api/schema/` (omitted when `ENV=PRODUCTION`) |
 | Liveness | `GET /api/health/live/` |
 | Readiness | `GET /api/health/ready/` |
+| Choices | `GET /api/choices/` |
 | JWT obtain | `POST /api/token/` |
 | JWT refresh | `POST /api/token/refresh/` |
 | JWT logout | `POST /api/token/logout/` |
@@ -28,7 +29,8 @@ Mounted from `config/urls.py`.
 | Permissions | `GET /api/permissions/` |
 | Group permissions | `GET /api/groups/{id}/permissions/` |
 | Notifications | `GET /api/notifications/`, `POST /api/notifications/{id}/mark-as-read/`, `POST /api/notifications/mark-all-as-read/` |
-| Logs | `GET /api/logs/` |
+| Temporary files | `POST /api/files/temporary/` (multipart), `POST /api/files/presigned-upload-url/` |
+| Logs | `GET /api/logs/`, only when the optional `journal` app is enabled (off by default) |
 
 ## Quick start
 
@@ -96,7 +98,7 @@ python manage.py migrate --database=logs
 | `MINIO__PUBLIC_URL` | no | Browser-facing base URL. Defaults from `MINIO__SECURE` and `MINIO__ENDPOINT` |
 | `MINIO__SECURE` | no | `true` or `false`. Default `false` |
 | `MINIO__REGION` | no | SigV4 region. Default `us-east-1` |
-| `FRONTEND_URL` | no | Origin used in password-reset links. Default `http://localhost:3000` |
+| `FRONTEND_URL` | no | Frontend base URL, used in password-reset links. Its origin is the only CORS origin allowed. Default `http://localhost:3000` |
 | `EMAIL__HOST` | for SMTP | Empty in `LOCAL` sends mail to the console backend |
 | `EMAIL__PORT` | no | Default `587` |
 | `EMAIL__HOST_USER` | no | SMTP username |
@@ -104,7 +106,6 @@ python manage.py migrate --database=logs
 | `EMAIL__USE_TLS` | no | Default `true` |
 | `EMAIL__FROM` | no | `DEFAULT_FROM_EMAIL`. Default `noreply@example.com` |
 | `ALLOWED_HOSTS` | outside local | Comma-separated. Default `*` when `ENV` is not `LOCAL` |
-| `ALLOWED_ORIGINS` | production | Comma-separated CORS origins. Default `http://localhost:3000` outside local |
 | `LANGUAGE_CODE` | no | Default `vi` |
 | `HUEY_WORKERS` | no | Huey thread count. Default `6`. Must be at least 1 |
 | `LOG_RETENTION` | no | Days to keep log rows and log files. Default `60` |
@@ -129,13 +130,13 @@ MINIO__SECURE=false
 
 `ROOT_PASSWORD` above is the base64 form of `change-me`.
 
-| `ENV` | `DEBUG` | Cache | Swagger | CORS |
-|-------|---------|-------|---------|------|
-| `LOCAL` | on | dummy | yes | all origins |
-| `STAGING` | off | Redis | yes | all origins |
-| `PRODUCTION` | off | Redis | hidden | `ALLOWED_ORIGINS` |
+| `ENV` | `DEBUG` | Cache | Swagger |
+|-------|---------|-------|---------|
+| `LOCAL` | on | dummy | yes |
+| `STAGING` | off | Redis | yes |
+| `PRODUCTION` | off | Redis | hidden |
 
-`CORS_ALLOW_ALL_ORIGINS` is on when `ENV` is not `PRODUCTION`. In production it is on only when the `ALLOWED_ORIGINS` list is empty.
+In every `ENV`, CORS allows only the origin of `FRONTEND_URL` (scheme and host, without any path) and exposes `Content-Disposition` so the browser can read download file names.
 
 ## Project structure
 
@@ -144,20 +145,22 @@ config/             Settings, ASGI, WSGI, root URLs
 user/               User model, user API, root-user bootstrap
 identity/           Token, password reset, groups, permissions
 attachment/         FileAsset, presigned upload, MinIO cleanup
-journal/            LogEntry, log API, file-to-SQLite sync, DB router
+journal/            LogEntry, log API, file-to-SQLite sync, DB router. Optional, off by default
 notification/       In-app notifications. Mounted at `/api/notifications/`
 shared_kernel/      Audit model, audit serializers, health probes
 extensions/         Filters, pagination, permissions, validators, DRF mixins
 integrations/       MinIO client and templated email
 i18n/               Translation msgid overrides for DRF and SimpleJWT
 locale/             Django catalogs. Commit .po files. .mo files are compiled
-utils/              Loguru setup and cache helpers
+utils/              Loguru setup, cache helpers, Excel export, value parsers
 env.py              Environment parsing
 ```
 
 Put a new resource in its own app: `models.py`, `serializers.py`, `viewsets.py`, `urls.py`, and `services.py` when a write is shared with a task. `shared_kernel` holds bases used by every app. It is not where domain models go.
 
-`config/urls.py` includes `shared_kernel`, `journal`, `identity`, and `user`. Health and Swagger are registered in `shared_kernel/urls.py`. There is no auto-discovery of view modules.
+`config/urls.py` includes `shared_kernel`, `identity`, `user`, `notification`, and `attachment`. Health, choices, and Swagger are registered in `shared_kernel/urls.py`. There is no auto-discovery of view modules.
+
+`journal` is optional and off by default. To enable it, uncomment it in `INSTALLED_APPS` and its line in `config/urls.py`. `DATABASE_ROUTERS` follows `INSTALLED_APPS` on its own.
 
 ## Conventions
 
@@ -216,6 +219,8 @@ class ExampleViewSet(
 `ChoiceListModelMixin` swaps in `ChoiceSerializer` when the query string is `?for=options`. `UserViewSet` and `GroupViewSet` include that mixin. The response items are `value`, `label`, and an optional `color`.
 
 For a fixed `TextChoices` enum, add a list action on the owning viewset and serialize the members with `ChoiceLimitOffsetSerializer`. Keep the enum next to the model that stores it. `extensions/models/enums/` holds optional vocabularies such as gender and country. Nothing serves them until an app chooses to.
+
+To serve a whole enum with every other one in a single request, register it from the app's `AppConfig.ready` with `shared_kernel.services.register_choices(MyEnum)`. `GET /api/choices/` then returns `{"myEnum": [{"value", "label", "color"}]}`, with labels in the request's language. A subset that a form may pick is a business rule and gets its own endpoint.
 
 `TextChoiceField` stores a `TextChoices` member. Pass the enum class as `choices`, not `Enum.choices`.
 
