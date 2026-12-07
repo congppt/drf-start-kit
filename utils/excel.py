@@ -10,12 +10,11 @@ from io import BytesIO
 from pathlib import Path
 from typing import Any, Generic, Literal, TypeVar
 
+from django.utils import timezone
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
-
-from .time import time_helper
 
 RowT = TypeVar("RowT")
 
@@ -170,7 +169,10 @@ def excel_safe_value(value: Any) -> Any:
     if value is None:
         return ""
     if isinstance(value, datetime):
-        return time_helper.to_local(value).replace(tzinfo=None)
+        # Excel không lưu múi giờ: đổi sang giờ địa phương rồi bỏ tzinfo.
+        if timezone.is_aware(value):
+            value = timezone.localtime(value)
+        return value.replace(tzinfo=None)
     if isinstance(value, (bool, int, float)):
         return value
     # Chuyển lazy translation / object về str thực để openpyxl không lỗi.
