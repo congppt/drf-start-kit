@@ -1,34 +1,166 @@
+"""
+Serializers for both upload flows and for linking uploaded files to records.
+
+Both flows create a pending ``FileAsset`` and answer with the same fields:
+
+* presigned: ``FilePresignedUploadSerializer`` takes the file's name and size,
+  and adds ``upload_url`` for the client to PUT the file to MinIO;
+* through the API: ``FileServerUploadSerializer`` takes the file itself.
+
+The client then sends ``file_id`` to a record endpoint, whose
+``FileAssetInputSerializer`` / ``FileAttachmentInputSerializer`` checks it.
+Set the same ``is_public`` and ``allowed_file_types`` on the upload serializer
+and on the input serializer of an endpoint.
+"""
+
 import mimetypes
 from collections.abc import Sequence
 
-from django.conf import settings
-from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 
 from extensions import validators
 from integrations.minio import minio
 
-from . import models
+from . import models, services
+
+_FILE_NAME_MAX_LENGTH = models.FileAsset._meta.get_field("name").max_length
 
 
-class FileAssetInputSerializer(serializers.Serializer):
+class FilePolicyMixin:
     """
-    Validate a previously uploaded ``FileAsset``.
+    Which files an endpoint accepts, shared by its upload and input serializers.
 
-    Checks ownership, the expected public flag, and the MinIO object. Subclass
-    and set ``is_public`` for the endpoint. Binding the file to a record stays
-    with the caller.
+    ``allowed_file_types`` set to ``None`` accepts any type. Validators raise
+    Django ``ValidationError``, which DRF reports on the field being validated.
+    """
+
+    is_public: bool = False
+    allowed_file_types: Sequence[validators.FileType] | None = None
+
+    def check_file(self, value) -> None:
+        """
+        Check a file name, or an uploaded file, against the policy.
+
+        For an uploaded file the content is checked too (see ``FileTypeValidator``).
+        """
+        if self.allowed_file_types is not None:
+            validators.FileTypeValidator(self.allowed_file_types, max_length=_FILE_NAME_MAX_LENGTH)(value)
+        else:
+            name = value if isinstance(value, str) else value.name
+            validators.FileNameValidator(max_length=_FILE_NAME_MAX_LENGTH)(name)
+
+
+# Upload: request ---------------------------------------------------------------------------------------------------
+
+
+class FileUploadSerializer(FilePolicyMixin, serializers.Serializer):
+    """
+    Base of both upload flows: the response fields they share.
+
+    ``expires_at`` is when the file is deleted if no record has linked it yet.
+    """
+
+    file_id = serializers.UUIDField(read_only=True)
+    name = serializers.CharField(read_only=True)
+    content_type = serializers.CharField(read_only=True)
+    size = serializers.IntegerField(read_only=True)
+    expires_at = serializers.DateTimeField(read_only=True)
+
+    def get_result(self, asset: models.FileAsset) -> dict:
+        return {
+            "file_id": asset.id,
+            "name": asset.name,
+            "content_type": asset.content_type,
+            "size": asset.size,
+            "expires_at": services.get_upload_expires_at(asset),
+        }
+
+
+class FilePresignedUploadSerializer(FileUploadSerializer):
+    """
+    Request a presigned upload URL; the client PUTs the file there.
+
+    The server never sees the content, so only the extension is checked here.
+    The client must send the returned ``content_type`` as its ``Content-Type``.
+    """
+
+    file_name = serializers.CharField(write_only=True)
+    file_size = serializers.IntegerField(write_only=True, validators=[validators.FileSizeValidator()])
+
+    upload_url = serializers.CharField(read_only=True)
+
+    def validate_file_name(self, value: str):
+        self.check_file(value)
+        return value
+
+    def create(self, validated_data: dict):
+        performed_by = validated_data.pop("performed_by")
+        asset, url = services.request_presigned_upload(
+            validated_data["file_name"],
+            validated_data["file_size"],
+            owner=performed_by.username,
+            is_public=self.is_public,
+        )
+        return {**self.get_result(asset), "upload_url": url}
+
+
+class FileServerUploadSerializer(FileUploadSerializer):
+    """
+    Upload the file through the API (multipart ``file``).
+
+    With ``allowed_file_types`` set, the content must match its extension, and
+    the stored content type comes from that extension, not the client header.
+    """
+
+    file = serializers.FileField(write_only=True)
+
+    def validate_file(self, value):
+        validators.FileSizeValidator()(value.size)
+        self.check_file(value)
+        return value
+
+    def create(self, validated_data: dict):
+        performed_by = validated_data.pop("performed_by")
+        file = validated_data["file"]
+        content_type = None
+        if self.allowed_file_types is not None:
+            content_type, _ = mimetypes.guess_type(file.name)
+        asset = services.upload_asset(
+            file,
+            owner=performed_by.username,
+            is_public=self.is_public,
+            content_type=content_type,
+        )
+        return self.get_result(asset)
+
+
+class DocumentPresignedUploadSerializer(FilePresignedUploadSerializer):
+    allowed_file_types = validators.DOCUMENT_FILE_TYPES
+
+
+class DocumentServerUploadSerializer(FileServerUploadSerializer):
+    allowed_file_types = validators.DOCUMENT_FILE_TYPES
+
+
+# Upload: linking to a record ---------------------------------------------------------------------------------------
+
+
+class FileAssetInputSerializer(FilePolicyMixin, serializers.Serializer):
+    """
+    Validate a previously uploaded ``FileAsset``, from either flow.
+
+    Checks ownership, the endpoint's policy, and the MinIO object. Binding the
+    file to a record stays with the caller.
     """
 
     file = serializers.PrimaryKeyRelatedField(queryset=models.FileAsset.objects.all(), write_only=True)
-
-    is_public = False
 
     def validate_file(self, value: models.FileAsset):
         request = self.context["request"]
         if value.owner != request.user.username or value.is_public != self.is_public:
             raise serializers.ValidationError(_("Please choose a file that you uploaded."))
+        self.check_file(value.name)
 
         file_stat = minio.stat(value.id, is_public=self.is_public)
         if not file_stat:
@@ -64,10 +196,12 @@ class FileAttachmentUpdateSerializerMixin:
         self,
         field_name: str,
         is_public: bool = False,
+        allowed_file_types: Sequence[validators.FileType] | None = None,
     ) -> FileAttachmentInputSerializer:
         serializer = FileAttachmentInputSerializer(instance=self.instance, context=self.context)
         serializer.attachment_field_name = field_name
         serializer.is_public = is_public
+        serializer.allowed_file_types = allowed_file_types
         return serializer
 
     def link_attachment(
@@ -79,62 +213,23 @@ class FileAttachmentUpdateSerializerMixin:
     ) -> None:
         if unique:
             assert len(files) == 1
-            instance.attachments.filter(field_name=field_name).delete()
-        for file in files:
-            instance.attachments.create(file=file, field_name=field_name)
-            file.status = models.UploadStatus.READY
-            file.save()
+        services.link_files(instance, field_name, files, replace=unique)
 
 
-class FilePresignedUploadUrlSerializer(serializers.Serializer):
-    """
-    Request a presigned upload URL and create a pending ``FileAsset``.
-
-    Subclass or pass ``is_public`` and ``file_name_validator`` for endpoint-specific rules.
-    """
-
-    file_name = serializers.CharField(write_only=True)
-    file_size = serializers.IntegerField(
-        write_only=True,
-        validators=[validators.FileSizeValidator()],
-    )
-
-    upload_url = serializers.CharField(read_only=True)
-    file_id = serializers.UUIDField(read_only=True)
-    expires_at = serializers.DateTimeField(read_only=True)
-
-    is_public = False
-    upload_ttl_seconds = settings.FILE_ORPHANED_INTERVAL
-
-    def create(self, validated_data: dict):
-        performed_by = validated_data.pop("performed_by")
-        content_type, _ = mimetypes.guess_type(validated_data["file_name"])
-        if not content_type:
-            # MinIO default content type
-            content_type = "application/octet-stream"
-        file_asset: models.FileAsset = models.FileAsset.objects.create(
-            name=validated_data["file_name"],
-            content_type=content_type,
-            size=validated_data["file_size"],
-            is_public=self.is_public,
-            owner=performed_by.username,
-        )
-        url = minio.presigned_upload(
-            file_asset.id,
-            timezone.timedelta(seconds=self.upload_ttl_seconds + 60),
-            is_public=self.is_public,
-        )
-        return {
-            "file_id": file_asset.id,
-            "upload_url": url,
-            "expires_at": timezone.now() + timezone.timedelta(seconds=self.upload_ttl_seconds),
-        }
+# Output ------------------------------------------------------------------------------------------------------------
 
 
 class FileAssetSerializer(serializers.ModelSerializer):
+    url = serializers.SerializerMethodField()
+
     class Meta:
         model = models.FileAsset
-        fields = ["name", "content_type", "size", "owner", "created_at"]
+        fields = ["id", "name", "content_type", "size", "owner", "created_at", "url"]
+
+    def get_url(self, obj: models.FileAsset) -> str | None:
+        if obj.status != models.UploadStatus.READY:
+            return None
+        return services.get_asset_url(obj)
 
 
 class FileAttachmentSerializer(serializers.ModelSerializer):
@@ -142,4 +237,4 @@ class FileAttachmentSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = models.FileAttachment
-        fields = ["id", "file"]
+        fields = ["id", "field_name", "file"]

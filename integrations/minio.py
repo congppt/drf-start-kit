@@ -95,13 +95,13 @@ class MinioClient:
     def get_public_url(self, object_uid: UUID) -> str:
         return f"{self.__get_public_url()}/{self.__get_bucket(is_public=True)}/{str(object_uid)}"
 
-    def upload(self, file: File, object_uid: UUID, is_public: bool = False):
+    def upload(self, file: File, object_uid: UUID, is_public: bool = False, content_type: str | None = None):
         metadata = self.client.put_object(
             bucket_name=self.__get_bucket(is_public),
             object_name=str(object_uid),
             data=file.file,
             length=file.size,
-            content_type=self.__get_content_type(file.name),
+            content_type=content_type or self.__get_content_type(file.name),
         )
         return metadata
 

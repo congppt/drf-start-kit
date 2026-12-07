@@ -24,5 +24,6 @@ urlpatterns = [
     path("api/", include("identity.urls")),
     path("api/", include("user.urls")),
     path("api/", include("notification.urls")),
+    path("api/", include("attachment.urls")),
     path("", RedirectView.as_view(url="api/", permanent=False)),
 ]
