@@ -38,7 +38,7 @@ docker tag $IMAGE_NAME $REGISTRY_URL/$IMAGE_NAME:latest
 # Push image to registry with tag 'latest'
 docker push $REGISTRY_URL/$IMAGE_NAME:latest
 
-# Remove image local
-docker rmi $IMAGE_NAME
+# Remove image local (Keep for cached layers)
+# docker rmi $IMAGE_NAME
 # docker rmi $REGISTRY_URL/$IMAGE_NAME:$TAG
 docker rmi $REGISTRY_URL/$IMAGE_NAME:latest
