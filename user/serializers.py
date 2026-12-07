@@ -4,19 +4,19 @@ from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 
 from attachment.models import FileAsset, UploadStatus
-from attachment.serializers import FileAssetInputSerializer, FilePresignedUploadUrlSerializer
-from attachment.services import delete_asset
+from attachment.serializers import FileAssetInputSerializer, FilePresignedUploadSerializer
+from attachment.services import delete_asset, get_asset_url
 from extensions import validators
 from extensions.serializers import BaseChoiceSerializer
 from identity.models import Group
 from identity.serializers import PermissionSerializer
 from identity.services import blacklist_outstanding_refresh_tokens
-from integrations.minio import minio
 from shared_kernel.serializers import ExcludeDeleteModelSerializer
 
 from .models import User
 
 AVATAR_IS_PUBLIC = User.AVATAR_IS_PUBLIC
+AVATAR_FILE_TYPES = (validators.IMAGE,)
 
 
 class UserPreferencesSerializer(serializers.Serializer):
@@ -37,9 +37,7 @@ class UserSerializer(ExcludeDeleteModelSerializer):
         file_asset = obj.avatar
         if file_asset is None or file_asset.status != UploadStatus.READY:
             return None
-        if file_asset.is_public:
-            return minio.get_public_url(file_asset.id)
-        return minio.presigned_download(file_asset.id, file_asset.name)
+        return get_asset_url(file_asset)
 
 
 class UserUpdateSerializer(serializers.ModelSerializer):
@@ -106,9 +104,7 @@ class UserSelfUpdateSerializer(UserUpdateSerializer):
     def validate_avatar(self, value: FileAsset):
         if value.attachments.exists() or User.all_objects.filter(avatar=value).exclude(pk=self.instance.pk).exists():
             raise serializers.ValidationError(_("This file is already attached to another record."))
-        checker = FileAssetInputSerializer(context=self.context)
-        checker.is_public = AVATAR_IS_PUBLIC
-        return checker.validate_file(value)
+        return UserAvatarInputSerializer(context=self.context).validate_file(value)
 
     def update(self, instance: User, validated_data: dict):
         avatar = validated_data.get("avatar")
@@ -155,7 +151,11 @@ class PasswordSelfChangeSerializer(PasswordChangeSerializer):
         return attrs
 
 
-class UserAvatarUploadUrlSerializer(FilePresignedUploadUrlSerializer):
-    file_name = serializers.CharField(write_only=True, validators=[validators.ImageFileNameValidator()])
-
+class UserAvatarInputSerializer(FileAssetInputSerializer):
     is_public = AVATAR_IS_PUBLIC
+    allowed_file_types = AVATAR_FILE_TYPES
+
+
+class UserAvatarUploadUrlSerializer(FilePresignedUploadSerializer):
+    is_public = AVATAR_IS_PUBLIC
+    allowed_file_types = AVATAR_FILE_TYPES

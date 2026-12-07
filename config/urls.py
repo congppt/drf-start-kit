@@ -20,9 +20,10 @@ from django.views.generic import RedirectView
 
 urlpatterns = [
     path("api/", include("shared_kernel.urls")),
-    path("api/", include("journal.urls")),
+    # path("api/", include("journal.urls")),
     path("api/", include("identity.urls")),
     path("api/", include("user.urls")),
     path("api/", include("notification.urls")),
+    path("api/", include("attachment.urls")),
     path("", RedirectView.as_view(url="api/", permanent=False)),
 ]

@@ -36,6 +36,9 @@ DB_PASSWORD = __parsed_db_url.password
 DB_NAME = __parsed_db_url.path.lstrip("/")
 DB_OPTIONS = _db_url_options(__parsed_db_url.query)
 
+# Only needed for data migration
+LEGACY_DB_URL = os.getenv("LEGACY_DB_URL", "")
+
 REDIS_URL = os.getenv("REDIS_URL")
 if not REDIS_URL and not IS_LOCAL:
     raise EnvironmentError("REDIS_URL is not configured")
@@ -57,7 +60,6 @@ if not SECRET_KEY:
 LANGUAGE_CODE = os.getenv("LANGUAGE_CODE", "vi")
 
 ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS", "*").split(",") if not IS_LOCAL else []
-ALLOWED_ORIGINS = os.getenv("ALLOWED_ORIGINS", "http://localhost:3000").split(",") if not IS_LOCAL else []
 
 HUEY_WORKERS = int(os.getenv("HUEY_WORKERS", "6"))
 if HUEY_WORKERS < 1:
@@ -70,6 +72,9 @@ DB_POOL_MAX_SIZE = 4
 LOG_RETENTION = int(os.getenv("LOG_RETENTION", "60"))
 
 FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:3000").rstrip("/")
+# FRONTEND_URL might include context root(`https://example.com/example`); CORS only compares origin
+__parsed_frontend_url = urlparse(FRONTEND_URL)
+FRONTEND_ORIGIN = f"{__parsed_frontend_url.scheme}://{__parsed_frontend_url.netloc}"
 
 
 def read_context_root(getenv: Callable[[str, str | None], str | None] = os.getenv) -> str:
@@ -105,6 +110,10 @@ def read_root_credentials(getenv: Callable[[str, str | None], str | None] = os.g
 
 
 ROOT_USERNAME, ROOT_PASSWORD = read_root_credentials()
+OVERRIDE_ROOT = os.getenv("OVERRIDE_ROOT", "false").lower() in {"1", "true", "yes"}
+
+# JSON seed for missing SystemSetting rows (post_migrate). Empty → skip ensure.
+SYSTEM_SETTINGS_PATH = (os.getenv("SYSTEM_SETTINGS_PATH", "") or "").strip()
 
 EMAIL_HOST = os.getenv("EMAIL__HOST", "")
 EMAIL_PORT = int(os.getenv("EMAIL__PORT", "587"))

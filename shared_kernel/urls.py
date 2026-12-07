@@ -4,11 +4,12 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 import env
 
-from .views import liveness, readiness
+from .views import choices, liveness, readiness
 
 urlpatterns = [
     path("health/live/", liveness, name="health_liveness"),
     path("health/ready/", readiness, name="health_readiness"),
+    path("choices/", choices, name="choices"),
 ]
 
 if not env.IS_PRODUCTION:

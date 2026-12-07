@@ -34,18 +34,12 @@ DEBUG = env.IS_LOCAL
 USE_X_FORWARDED_HOST = True
 ALLOWED_HOSTS = env.ALLOWED_HOSTS
 
-CORS_ALLOWED_ORIGINS = env.ALLOWED_ORIGINS
-CORS_ALLOW_ALL_ORIGINS = not env.IS_PRODUCTION or not env.ALLOWED_ORIGINS
+CORS_ALLOWED_ORIGINS = [env.FRONTEND_ORIGIN]
+CORS_EXPOSE_HEADERS = ["Content-Disposition"]
 
 # Application definition
 INSTALLED_APPS = [
-    # 'django.contrib.admin',
-    "shared_kernel",
-    "attachment", # optional app for storing files
-    "journal", # optional app for querying logs
-    "user",
-    "identity",
-    "notification",
+    # Django apps
     "django.contrib.auth",
     "django.contrib.contenttypes",
     # 'django.contrib.sessions',
@@ -58,6 +52,14 @@ INSTALLED_APPS = [
     "django_filters",
     "huey.contrib.djhuey",
     "drf_spectacular",
+    # 'django.contrib.admin', # not available for JWT auth
+    # Apps
+    "shared_kernel",
+    "attachment", # optional app for storing files
+    # "journal", # optional app for querying logs
+    "user",
+    "identity",
+    "notification",
 ]
 
 REST_FRAMEWORK = {
@@ -168,7 +170,7 @@ DATABASES = {
     },
 }
 
-DATABASE_ROUTERS = ["journal.db_router.LogDBRouter"]
+DATABASE_ROUTERS = ["journal.db_router.LogDBRouter"] if "journal" in INSTALLED_APPS else []
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
@@ -286,7 +288,10 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 
+# Keep file in memory or temporary put to disk
 FILE_UPLOAD_MAX_MEMORY_SIZE = 20 * 1024 * 1024  # 20MB
+# Request body
+DATA_UPLOAD_MAX_MEMORY_SIZE = 20 * 1024 * 1024
 
 FILE_ORPHANED_INTERVAL = 60 * 10  # 10 minutes
 

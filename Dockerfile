@@ -24,6 +24,12 @@ RUN adduser \
     --uid "${UID}" \
     appuser
 
+# Install curl for health checks, gettext for Django message compilation, and gosu to drop privileges.
+# Before pip so a requirements.txt change does not invalidate this layer.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl gettext gosu \
+    && rm -rf /var/lib/apt/lists/*
+
 # Download dependencies as a separate step to take advantage of Docker's caching.
 # Leverage a cache mount to /root/.cache/pip to speed up subsequent builds.
 # Leverage a bind mount to requirements.txt to avoid having to copy them into
@@ -31,11 +37,6 @@ RUN adduser \
 RUN --mount=type=cache,target=/root/.cache/pip \
     --mount=type=bind,source=requirements.txt,target=requirements.txt \
     python -m pip install -r requirements.txt
-
-# Install curl for health checks, gettext for Django message compilation, and gosu to drop privileges.
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends curl gettext gosu \
-    && rm -rf /var/lib/apt/lists/*
 
 # Copy the source code into the container.
 COPY . .
