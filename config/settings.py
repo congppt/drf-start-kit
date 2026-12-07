@@ -60,7 +60,6 @@ INSTALLED_APPS = [
     "user",
     "identity",
     "notification",
-    
 ]
 
 REST_FRAMEWORK = {

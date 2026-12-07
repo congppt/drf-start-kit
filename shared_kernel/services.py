@@ -1,7 +1,7 @@
 from collections.abc import Iterable
 
-from django.core.exceptions import ImproperlyConfigured
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ImproperlyConfigured
 from django.db.models import BigIntegerField, Case, CharField, Choices, F, OuterRef, QuerySet, Subquery, Value, When
 from django.db.models.functions import Cast, Coalesce
 from django.utils.translation import gettext
@@ -37,17 +37,18 @@ def annotate_audit_actors(
     return queryset.annotate(**{f"{field}{suffix}": _actor_name(field) for field in fields})
 
 
-"""Enum options served in one payload by `GET /api/choices/`.
-
-Each app registers its enums in `AppConfig.ready`; the key is the enum name in
-camelCase (`DepartmentType` → `departmentType`, the FE `ChoiceKey`). Only whole
-enums belong here: a subset a form may pick is a business rule and gets its
-own endpoint (e.g. `departments/type-options/`).
-"""
+# Enum options served in one payload by `GET /api/choices/`.
 _registry: dict[str, type[Choices]] = {}
 
 
 def register_choices(*enums: type[Choices]) -> None:
+    """
+    Register enums for `GET /api/choices/`, from an app's `AppConfig.ready`.
+
+    The key is the enum name in camelCase (`DepartmentType` → `departmentType`,
+    the FE `ChoiceKey`). Only whole enums belong here: a subset a form may pick
+    is a business rule and gets its own endpoint (e.g. `departments/type-options/`).
+    """
     for enum in enums:
         key = enum.__name__[0].lower() + enum.__name__[1:]
         if key in _registry:
