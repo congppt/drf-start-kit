@@ -6,9 +6,17 @@ from user.models import User
 
 
 class NotificationCategory(models.TextChoices):
-    NORMAL = "normal", _("Normal")
-    ALERT = "alert", _("Alert")
-    REMINDER = "reminder", _("Reminder")
+    NORMAL = "normal", _("Thường")
+    ALERT = "alert", _("Cảnh báo")
+    REMINDER = "reminder", _("Nhắc nhở")
+
+    @property
+    def color(self) -> str:
+        return {
+            self.NORMAL: "#2563EB",
+            self.ALERT: "#DC2626",
+            self.REMINDER: "#D97706",
+        }[self]
 
 
 class Notification(models.Model):
