@@ -1,12 +1,13 @@
 from collections.abc import Iterable, Mapping
 
+from drf_spectacular.extensions import OpenApiSerializerFieldExtension
+from rest_framework import relations
+from rest_framework.relations import MANY_RELATION_KWARGS
+
 from django.core.exceptions import ImproperlyConfigured
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db.models import UniqueConstraint
 from django.utils.translation import gettext_lazy as _
-from drf_spectacular.extensions import OpenApiSerializerFieldExtension
-from rest_framework import relations
-from rest_framework.relations import MANY_RELATION_KWARGS
 
 
 class RelatedField(relations.RelatedField):
