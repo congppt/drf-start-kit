@@ -8,8 +8,8 @@ from rest_framework.permissions import (
 
 from extensions.choice.permissions import ChoiceModelPermissions
 
-from .factory import permissions_class
 from .django_strict import StrictDjangoModelPermissions
+from .factory import permissions_class
 
 __all__ = [
     "AllowAny",

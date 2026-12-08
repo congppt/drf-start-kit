@@ -7,7 +7,7 @@ class ChoiceModelPermissions(StrictDjangoModelPermissions):
     """
     `StrictDjangoModelPermissions`, except `GET ?for=options`.
 
-    Can only be used for viewsets that extend `ChoiceListModelMixin` to avoid sensitive data exposure.
+    Must be used for viewsets that extend `ChoiceListModelMixin` to prevent sensitive data exposure.
     """
 
     def has_permission(self, request, view):

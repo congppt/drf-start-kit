@@ -1,7 +1,8 @@
 from uuid import UUID
 
-from django.db import models
 from rest_framework import serializers
+
+from django.db import models
 
 
 class BaseChoiceSerializer(serializers.Serializer):
