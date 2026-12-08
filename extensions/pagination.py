@@ -6,14 +6,14 @@ from rest_framework.response import Response
 __CACHE = {}
 
 
-def limit_offset_class(maximum_limit: int | None):
+def limit_offset_class(maximum_limit: int):
     """
-    Create a custom limit offset pagination class with a maximum limit.
+    Create a custom limit-offset pagination class with a maximum limit.
+
     Arguments:
-        maximum_limit: The maximum limit for the pagination.
-        If None, there is no maximum limit.`
+        maximum_limit: Cap for the client ``limit`` query param.
     Returns:
-        A custom limit offset pagination class.
+        A LimitOffsetPagination subclass with ``max_limit`` set.
     """
     class_name = f"Max{maximum_limit}LimitOffsetPagination"
     if class_name in __CACHE:
@@ -27,9 +27,11 @@ def limit_offset_class(maximum_limit: int | None):
     __CACHE[class_name] = CustomLimitOffsetPagination
     return CustomLimitOffsetPagination
 
+
 Max100LimitOffsetPagination = limit_offset_class(100)
 
-class FullDataLimitOffsetPagination(LimitOffsetPagination):
+
+class AllResultsLimitOffsetPagination(LimitOffsetPagination):
     """
     Full queryset, still LimitOffset envelope.
 
