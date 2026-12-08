@@ -2,8 +2,8 @@ __ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyz"  # 36 characters
 __LEXORANK_BASE = len(__ALPHABET)
 __RANK_LENGTH = 8
 
-# Khoảng cách nhảy bậc mặc định (Step) khi dùng hàm gen_next hoặc gen_prev
-__DEFAULT_STEP_BASE10 = __LEXORANK_BASE**4  # Bằng 1.679.616 trong hệ thập phân
+# Default step for __gen_next_pos / __gen_prev_pos (base-10 equivalent: 1_679_616).
+__DEFAULT_STEP_BASE10 = __LEXORANK_BASE**4
 
 
 def __to_base10(pos: str) -> int:
