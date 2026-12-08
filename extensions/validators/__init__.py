@@ -20,9 +20,7 @@ from rest_framework.validators import (
     UniqueValidator,
 )
 
-from .file_name import FileNameValidator
-from .file_size import FileSizeValidator
-from .file_type import (
+from .file import (
     DOCUMENT_FILE_TYPES,
     EXCEL,
     IMAGE,
@@ -31,6 +29,8 @@ from .file_type import (
     WORD,
     DocumentFileValidator,
     ExcelFileValidator,
+    FileNameValidator,
+    FileSizeValidator,
     FileType,
     FileTypeValidator,
     ImageFileValidator,

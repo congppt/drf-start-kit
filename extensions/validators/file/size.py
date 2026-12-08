@@ -53,7 +53,7 @@ class FileSizeValidator:
         if self.max_size is not UNSET_MAX_SIZE:
             kwargs["max_size"] = self.max_size
         return (
-            "extensions.validators.file_size.FileSizeValidator",
+            "extensions.validators.file.size.FileSizeValidator",
             [],
             kwargs,
         )

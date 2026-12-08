@@ -29,7 +29,7 @@ from django.utils.deconstruct import deconstructible
 from django.utils.functional import Promise
 from django.utils.translation import gettext_lazy as _
 
-from .file_name import FileNameValidator
+from .name import FileNameValidator
 
 # A sniffer gets ``head`` (the first bytes) and the seekable file itself, for formats
 # that need to read further (ZIP). It need not rewind; ``FileTypeValidator`` does.
@@ -129,7 +129,7 @@ class FileType:
         return f"{label} ({', '.join(self.extensions)})"
 
     def deconstruct(self):
-        return ("extensions.validators.file_type.get_file_type", [self.key], {})
+        return ("extensions.validators.file.type.get_file_type", [self.key], {})
 
 
 def _find_sniffer(extension: str, file_types: Iterable[FileType]) -> Sniffer | None:
