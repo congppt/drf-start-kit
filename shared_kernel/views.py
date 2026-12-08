@@ -1,7 +1,7 @@
 from django.http import JsonResponse
 from django.urls import path
 
-from extensions.serializers import BaseChoiceSerializer
+from extensions.choice import BaseChoiceSerializer
 
 from .health import all_readiness_checks, probe_response, run_checks
 from .services import registered_choices

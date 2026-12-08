@@ -23,11 +23,5 @@ class BaseChoiceSerializer(serializers.Serializer):
 
 class ChoiceSerializer(BaseChoiceSerializer):
     group = serializers.CharField(default=None)
-    is_default = serializers.BooleanField(default=False)
-
-
-class ChoiceLimitOffsetSerializer(serializers.Serializer):
-    count = serializers.IntegerField()
-    next = serializers.URLField(required=False)
-    previous = serializers.URLField(required=False)
-    results = BaseChoiceSerializer(many=True)
+    default = serializers.BooleanField(default=False)
+    clearable = serializers.BooleanField(default=True)

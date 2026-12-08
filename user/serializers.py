@@ -7,7 +7,7 @@ from attachment.models import FileAsset, UploadStatus
 from attachment.serializers import FileAssetInputSerializer, FilePresignedUploadSerializer
 from attachment.services import delete_asset, get_asset_url
 from extensions import validators
-from extensions.serializers import BaseChoiceSerializer
+from extensions.choice import BaseChoiceSerializer
 from identity.models import Group
 from identity.serializers import PermissionSerializer
 from identity.services import blacklist_outstanding_refresh_tokens
