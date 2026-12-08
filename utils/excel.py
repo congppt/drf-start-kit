@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any, Generic, Literal, TypeVar
 
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
@@ -26,7 +27,7 @@ _FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
 
 @dataclass(frozen=True)
 class CellStyle:
-    """Style đóng gói cho ô Excel — tái sử dụng qua các preset hoặc tùy biến."""
+    """Cell styling for openpyxl; reuse via presets or custom instances."""
 
     font: Font | None = None
     fill: PatternFill | None = None
@@ -36,7 +37,7 @@ class CellStyle:
 
 
 class ExcelStyles:
-    """Bộ style chuẩn dùng chung cho xuất báo cáo Excel."""
+    """Shared style presets for Excel report export."""
 
     FONT_FAMILY = "Times New Roman"
 
@@ -92,11 +93,11 @@ class ExcelStyles:
 
 @dataclass(frozen=True)
 class ExcelFilterItem:
-    """Một dòng thông tin bộ lọc hiển thị ở phần đầu sheet."""
+    """One filter label/value row at the top of a sheet."""
 
     label: str
     value: str | None = None
-    default_display: str = "Tất cả"
+    default_display: str = _("All")
 
     @property
     def display_value(self) -> str:
@@ -108,7 +109,7 @@ class ExcelFilterItem:
 
 @dataclass(frozen=True)
 class ExcelTitleBlock:
-    """Khối tiêu đề gộp ô ở đầu sheet."""
+    """Merged title block at the top of a sheet."""
 
     title: str
     subtitle: str | None = None
@@ -121,7 +122,7 @@ class ExcelTitleBlock:
 
 @dataclass(frozen=True)
 class ExcelColumn(Generic[RowT]):
-    """Định nghĩa type-safe cho một cột (hoặc nhóm cột 2 tầng) trong bảng Excel."""
+    """Type-safe column (or two-level column group) in an Excel table."""
 
     key: str
     header: str
@@ -137,7 +138,7 @@ class ExcelColumn(Generic[RowT]):
 
 @dataclass(frozen=True)
 class ExcelSheetConfig(Generic[RowT]):
-    """Cấu hình type-safe cho một sheet Excel."""
+    """Type-safe configuration for one Excel worksheet."""
 
     name: str
     columns: Sequence[ExcelColumn[RowT]]
@@ -154,7 +155,7 @@ class ExcelSheetConfig(Generic[RowT]):
 
 @dataclass(frozen=True)
 class ExcelWorkbookConfig:
-    """Cấu hình nhiều sheet cho một file Excel."""
+    """Configuration for a multi-sheet Excel workbook."""
 
     sheets: Sequence[ExcelSheetConfig[Any]] = field(default_factory=tuple)
 
@@ -165,17 +166,17 @@ def sanitize_sheet_title(name: str) -> str:
 
 
 def excel_safe_value(value: Any) -> Any:
-    """Chuẩn hóa giá trị Python/Django và chống chèn công thức/script Excel."""
+    """Normalize Python/Django values and block Excel formula injection."""
     if value is None:
         return ""
     if isinstance(value, datetime):
-        # Excel không lưu múi giờ: đổi sang giờ địa phương rồi bỏ tzinfo.
+        # Excel has no timezone: convert to local time, then drop tzinfo.
         if timezone.is_aware(value):
             value = timezone.localtime(value)
         return value.replace(tzinfo=None)
     if isinstance(value, (bool, int, float)):
         return value
-    # Chuyển lazy translation / object về str thực để openpyxl không lỗi.
+    # Coerce lazy translation and other Django types to plain str for openpyxl.
     if (
         not isinstance(value, str)
         and hasattr(value, "__str__")
@@ -212,7 +213,7 @@ def write_merged_title(
     style: CellStyle = ExcelStyles.TITLE,
     height: float | None = 28.0,
 ) -> int:
-    """Gộp ô tiêu đề (multi-row & multi-column), căn giữa 2 chiều rồi mới gán giá trị."""
+    """Merge title cells (multi-row/column), center, then set the value."""
     resolved_end_row = end_row if end_row is not None else row + max(1, row_span) - 1
     if resolved_end_row > row or end_col > start_col:
         ws.merge_cells(
@@ -243,7 +244,7 @@ def write_filter_rows(
     value_style: CellStyle = ExcelStyles.FILTER_VALUE,
     row_height: float = 22.0,
 ) -> int:
-    """Ghi danh sách filter (label + giá trị), trả về dòng kế tiếp sau block filter."""
+    """Write filter rows (label + value); return the next row after the block."""
     row = start_row
     resolved_label_end = (
         label_end_col if label_end_col and label_end_col > label_col else label_col
@@ -321,7 +322,7 @@ def write_table_headers(
     auto_filter: bool = False,
     auto_filter_end_row: int | None = None,
 ) -> tuple[int, list[ExcelColumn[RowT]]]:
-    """Tạo header bảng (hỗ trợ 1 tầng hoặc 2 tầng gộp cột), trả về `(next_row, leaf_columns)`."""
+    """Write table headers (one or two levels); return `(next_row, leaf_columns)`."""
     has_groups = any(bool(col.children) for col in columns)
     leaf_columns = _flatten_leaf_columns(columns)
 
@@ -430,7 +431,7 @@ def fill_table_rows(
     max_row_height: float = 409.0,
     auto_filter: bool = False,
 ) -> int:
-    """Đổ dữ liệu vào bảng từ `start_row`, áp dụng style, dynamic width và chiều cao dòng wrap."""
+    """Fill table rows from `start_row` with styles, dynamic width, and wrapped row height."""
     current_row = start_row
     max_lens = [0 for _ in columns]
     buffered_rows: list[list[tuple[Any, Any]]] = []
@@ -490,7 +491,7 @@ def fill_table_rows(
 
 
 def populate_sheet(ws: Worksheet, config: ExcelSheetConfig[RowT]) -> Worksheet:
-    """Điền toàn bộ cấu hình (title, filters, header, rows) vào `ws`."""
+    """Apply full sheet config (title, filters, header, rows) to `ws`."""
     ws.title = sanitize_sheet_title(config.name)
     leaf_columns = _flatten_leaf_columns(config.columns)
     total_cols = max(1, len(leaf_columns))
@@ -572,12 +573,12 @@ def populate_sheet(ws: Worksheet, config: ExcelSheetConfig[RowT]) -> Worksheet:
 def export_excel_buffer(
     config: ExcelWorkbookConfig | ExcelSheetConfig[Any],
 ) -> BytesIO:
-    """Tạo workbook Excel từ config và ghi ra `BytesIO` (đã seek(0))."""
+    """Build a workbook from config and write it to a seek(0) `BytesIO`."""
     sheets = (
         config.sheets if isinstance(config, ExcelWorkbookConfig) else (config,)
     )
     if not sheets:
-        raise ValueError("ExcelWorkbookConfig phải có ít nhất 1 sheet.")
+        raise ValueError(_("ExcelWorkbookConfig must contain at least one sheet."))
 
     first_template = sheets[0].template_path
     wb = load_workbook(str(first_template)) if first_template else Workbook()

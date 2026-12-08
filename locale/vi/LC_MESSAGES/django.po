@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: DRF Start Kit\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-06-16 12:34+0700\n"
+"POT-Creation-Date: 2026-12-08 18:34+0700\n"
 "PO-Revision-Date: 2026-06-16 11:31+0700\n"
 "Last-Translator: \n"
 "Language-Team: Vietnamese\n"
@@ -16,60 +16,1087 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: .\config\settings.py:249
-msgid "English"
-msgstr "Tiếng Anh"
+#: .\attachment\models.py:10
+msgid "Pending"
+msgstr "Đang chờ"
 
-#: .\config\settings.py:250
-msgid "Vietnamese"
-msgstr "Tiếng Việt"
+#: .\attachment\models.py:11
+msgid "Ready"
+msgstr "Sẵn sàng"
 
-#: .\core\serializers\user.py:90
-msgid "The current password is incorrect."
-msgstr "Mật khẩu hiện tại không chính xác."
-
-#: .\core\serializers\user.py:95
-msgid "The new password must be different from the current password."
-msgstr "Mật khẩu mới phải khác mật khẩu hiện tại."
-
-#: .\core\serializers\user.py:140
+#: .\attachment\serializers.py:162
 msgid "Please choose a file that you uploaded."
 msgstr "Vui lòng chọn tệp bạn đã tải lên."
 
-#: .\core\serializers\user.py:146
-msgid "This file is already attached to another record."
-msgstr "Tệp này đã được gắn với một bản ghi khác."
-
-#: .\core\serializers\user.py:149
+#: .\attachment\serializers.py:167
 msgid "We could not find the uploaded file."
 msgstr "Không tìm thấy tệp đã tải lên."
 
-#: .\core\serializers\user.py:151
+#: .\attachment\serializers.py:169
 msgid "The uploaded file is invalid. Please upload it again."
 msgstr "Tệp đã tải lên không hợp lệ. Vui lòng tải lại tệp."
 
-#: .\core\serializers\user.py:153
+#: .\attachment\serializers.py:171
 msgid "This file type is not supported. Please upload another file."
 msgstr "Loại tệp này không được hỗ trợ. Vui lòng tải lên tệp khác."
 
-#: ..\extensions\validators\file_size.py ..\extensions\validators\file_name.py
+#: .\attachment\serializers.py:190 .\user\serializers.py:106
+msgid "This file is already attached to another record."
+msgstr "Tệp này đã được gắn với một bản ghi khác."
+
+#: .\config\settings.py:280
+msgid "English"
+msgstr "Tiếng Anh"
+
+#: .\config\settings.py:281
+msgid "Vietnamese"
+msgstr "Tiếng Việt"
+
+#: .\extensions\enums\country.py:6
+msgid "Afghanistan"
+msgstr ""
+
+#: .\extensions\enums\country.py:7
+msgid "Åland Islands"
+msgstr ""
+
+#: .\extensions\enums\country.py:8
+msgid "Albania"
+msgstr ""
+
+#: .\extensions\enums\country.py:9
+msgid "Algeria"
+msgstr ""
+
+#: .\extensions\enums\country.py:10
+msgid "American Samoa"
+msgstr ""
+
+#: .\extensions\enums\country.py:11
+msgid "Andorra"
+msgstr ""
+
+#: .\extensions\enums\country.py:12
+msgid "Angola"
+msgstr ""
+
+#: .\extensions\enums\country.py:13
+msgid "Anguilla"
+msgstr ""
+
+#: .\extensions\enums\country.py:14
+msgid "Antarctica"
+msgstr ""
+
+#: .\extensions\enums\country.py:15
+msgid "Antigua and Barbuda"
+msgstr ""
+
+#: .\extensions\enums\country.py:16
+msgid "Argentina"
+msgstr ""
+
+#: .\extensions\enums\country.py:17
+msgid "Armenia"
+msgstr ""
+
+#: .\extensions\enums\country.py:18
+msgid "Aruba"
+msgstr ""
+
+#: .\extensions\enums\country.py:19
+msgid "Australia"
+msgstr ""
+
+#: .\extensions\enums\country.py:20
+msgid "Austria"
+msgstr ""
+
+#: .\extensions\enums\country.py:21
+msgid "Azerbaijan"
+msgstr ""
+
+#: .\extensions\enums\country.py:22
+msgid "Bahamas (The)"
+msgstr ""
+
+#: .\extensions\enums\country.py:23
+msgid "Bahrain"
+msgstr ""
+
+#: .\extensions\enums\country.py:24
+msgid "Bangladesh"
+msgstr ""
+
+#: .\extensions\enums\country.py:25
+msgid "Barbados"
+msgstr ""
+
+#: .\extensions\enums\country.py:26
+msgid "Belarus"
+msgstr ""
+
+#: .\extensions\enums\country.py:27
+msgid "Belgium"
+msgstr ""
+
+#: .\extensions\enums\country.py:28
+msgid "Belize"
+msgstr ""
+
+#: .\extensions\enums\country.py:29
+msgid "Benin"
+msgstr ""
+
+#: .\extensions\enums\country.py:30
+msgid "Bermuda"
+msgstr ""
+
+#: .\extensions\enums\country.py:31
+msgid "Bhutan"
+msgstr ""
+
+#: .\extensions\enums\country.py:32
+msgid "Bolivia (Plurinational State of)"
+msgstr ""
+
+#: .\extensions\enums\country.py:33
+msgid "Bonaire, Sint Eustatius and Saba"
+msgstr ""
+
+#: .\extensions\enums\country.py:34
+msgid "Bosnia and Herzegovina"
+msgstr ""
+
+#: .\extensions\enums\country.py:35
+msgid "Botswana"
+msgstr ""
+
+#: .\extensions\enums\country.py:36
+msgid "Bouvet Island"
+msgstr ""
+
+#: .\extensions\enums\country.py:37
+msgid "Brazil"
+msgstr ""
+
+#: .\extensions\enums\country.py:38
+msgid "British Indian Ocean Territory"
+msgstr ""
+
+#: .\extensions\enums\country.py:39
+msgid "Brunei Darussalam"
+msgstr ""
+
+#: .\extensions\enums\country.py:40
+msgid "Bulgaria"
+msgstr ""
+
+#: .\extensions\enums\country.py:41
+msgid "Burkina Faso"
+msgstr ""
+
+#: .\extensions\enums\country.py:42
+msgid "Burundi"
+msgstr ""
+
+#: .\extensions\enums\country.py:43
+msgid "Cabo Verde"
+msgstr ""
+
+#: .\extensions\enums\country.py:44
+msgid "Cambodia"
+msgstr ""
+
+#: .\extensions\enums\country.py:45
+msgid "Cameroon"
+msgstr ""
+
+#: .\extensions\enums\country.py:46
+msgid "Canada"
+msgstr ""
+
+#: .\extensions\enums\country.py:47
+msgid "Cayman Islands"
+msgstr ""
+
+#: .\extensions\enums\country.py:48
+msgid "Central African Republic"
+msgstr ""
+
+#: .\extensions\enums\country.py:49
+msgid "Chad"
+msgstr ""
+
+#: .\extensions\enums\country.py:50
+msgid "Chile"
+msgstr ""
+
+#: .\extensions\enums\country.py:51
+msgid "China"
+msgstr ""
+
+#: .\extensions\enums\country.py:52
+msgid "Christmas Island"
+msgstr ""
+
+#: .\extensions\enums\country.py:53
+msgid "Cocos (Keeling) Islands"
+msgstr ""
+
+#: .\extensions\enums\country.py:54
+msgid "Colombia"
+msgstr ""
+
+#: .\extensions\enums\country.py:55
+msgid "Comoros"
+msgstr ""
+
+#: .\extensions\enums\country.py:56
+msgid "Congo"
+msgstr ""
+
+#: .\extensions\enums\country.py:57
+msgid "Congo (the Democratic Republic of the)"
+msgstr ""
+
+#: .\extensions\enums\country.py:58
+msgid "Cook Islands"
+msgstr ""
+
+#: .\extensions\enums\country.py:59
+msgid "Costa Rica"
+msgstr ""
+
+#: .\extensions\enums\country.py:60
+msgid "Côte d'Ivoire"
+msgstr ""
+
+#: .\extensions\enums\country.py:61
+msgid "Croatia"
+msgstr ""
+
+#: .\extensions\enums\country.py:62
+msgid "Cuba"
+msgstr ""
+
+#: .\extensions\enums\country.py:63
+msgid "Curaçao"
+msgstr ""
+
+#: .\extensions\enums\country.py:64
+msgid "Cyprus"
+msgstr ""
+
+#: .\extensions\enums\country.py:65
+msgid "Czechia"
+msgstr ""
+
+#: .\extensions\enums\country.py:66
+msgid "Denmark"
+msgstr ""
+
+#: .\extensions\enums\country.py:67
+msgid "Djibouti"
+msgstr ""
+
+#: .\extensions\enums\country.py:68
+msgid "Dominica"
+msgstr ""
+
+#: .\extensions\enums\country.py:69
+msgid "Dominican Republic"
+msgstr ""
+
+#: .\extensions\enums\country.py:70
+msgid "Ecuador"
+msgstr ""
+
+#: .\extensions\enums\country.py:71
+msgid "Egypt"
+msgstr ""
+
+#: .\extensions\enums\country.py:72
+msgid "El Salvador"
+msgstr ""
+
+#: .\extensions\enums\country.py:73
+msgid "Equatorial Guinea"
+msgstr ""
+
+#: .\extensions\enums\country.py:74
+msgid "Eritrea"
+msgstr ""
+
+#: .\extensions\enums\country.py:75
+msgid "Estonia"
+msgstr ""
+
+#: .\extensions\enums\country.py:76
+msgid "Eswatini"
+msgstr ""
+
+#: .\extensions\enums\country.py:77
+msgid "Ethiopia"
+msgstr ""
+
+#: .\extensions\enums\country.py:78
+msgid "Falkland Islands (Malvinas)"
+msgstr ""
+
+#: .\extensions\enums\country.py:79
+msgid "Faroe Islands"
+msgstr ""
+
+#: .\extensions\enums\country.py:80
+msgid "Fiji"
+msgstr ""
+
+#: .\extensions\enums\country.py:81
+msgid "Finland"
+msgstr ""
+
+#: .\extensions\enums\country.py:82
+msgid "France"
+msgstr ""
+
+#: .\extensions\enums\country.py:83
+msgid "French Guiana"
+msgstr ""
+
+#: .\extensions\enums\country.py:84
+msgid "French Polynesia"
+msgstr ""
+
+#: .\extensions\enums\country.py:85
+msgid "French Southern Territories"
+msgstr ""
+
+#: .\extensions\enums\country.py:86
+msgid "Gabon"
+msgstr ""
+
+#: .\extensions\enums\country.py:87
+msgid "Gambia"
+msgstr ""
+
+#: .\extensions\enums\country.py:88
+msgid "Georgia"
+msgstr ""
+
+#: .\extensions\enums\country.py:89
+msgid "Germany"
+msgstr ""
+
+#: .\extensions\enums\country.py:90
+msgid "Ghana"
+msgstr ""
+
+#: .\extensions\enums\country.py:91
+msgid "Gibraltar"
+msgstr ""
+
+#: .\extensions\enums\country.py:92
+msgid "Greece"
+msgstr ""
+
+#: .\extensions\enums\country.py:93
+msgid "Greenland"
+msgstr ""
+
+#: .\extensions\enums\country.py:94
+msgid "Grenada"
+msgstr ""
+
+#: .\extensions\enums\country.py:95
+msgid "Guadeloupe"
+msgstr ""
+
+#: .\extensions\enums\country.py:96
+msgid "Guam"
+msgstr ""
+
+#: .\extensions\enums\country.py:97
+msgid "Guatemala"
+msgstr ""
+
+#: .\extensions\enums\country.py:98
+msgid "Guernsey"
+msgstr ""
+
+#: .\extensions\enums\country.py:99
+msgid "Guinea"
+msgstr ""
+
+#: .\extensions\enums\country.py:100
+msgid "Guinea-Bissau"
+msgstr ""
+
+#: .\extensions\enums\country.py:101
+msgid "Guyana"
+msgstr ""
+
+#: .\extensions\enums\country.py:102
+msgid "Haiti"
+msgstr ""
+
+#: .\extensions\enums\country.py:103
+msgid "Heard Island and McDonald Islands"
+msgstr ""
+
+#: .\extensions\enums\country.py:104
+msgid "Holy See"
+msgstr ""
+
+#: .\extensions\enums\country.py:105
+msgid "Honduras"
+msgstr ""
+
+#: .\extensions\enums\country.py:106
+msgid "Hong Kong"
+msgstr ""
+
+#: .\extensions\enums\country.py:107
+msgid "Hungary"
+msgstr ""
+
+#: .\extensions\enums\country.py:108
+msgid "Iceland"
+msgstr ""
+
+#: .\extensions\enums\country.py:109
+msgid "India"
+msgstr ""
+
+#: .\extensions\enums\country.py:110
+msgid "Indonesia"
+msgstr ""
+
+#: .\extensions\enums\country.py:111
+msgid "Iran (Islamic Republic of)"
+msgstr ""
+
+#: .\extensions\enums\country.py:112
+msgid "Iraq"
+msgstr ""
+
+#: .\extensions\enums\country.py:113
+msgid "Ireland"
+msgstr ""
+
+#: .\extensions\enums\country.py:114
+msgid "Isle of Man"
+msgstr ""
+
+#: .\extensions\enums\country.py:115
+msgid "Israel"
+msgstr ""
+
+#: .\extensions\enums\country.py:116
+msgid "Italy"
+msgstr ""
+
+#: .\extensions\enums\country.py:117
+msgid "Jamaica"
+msgstr ""
+
+#: .\extensions\enums\country.py:118
+msgid "Japan"
+msgstr ""
+
+#: .\extensions\enums\country.py:119
+msgid "Jersey"
+msgstr ""
+
+#: .\extensions\enums\country.py:120
+msgid "Jordan"
+msgstr ""
+
+#: .\extensions\enums\country.py:121
+msgid "Kazakhstan"
+msgstr ""
+
+#: .\extensions\enums\country.py:122
+msgid "Kenya"
+msgstr ""
+
+#: .\extensions\enums\country.py:123
+msgid "Kiribati"
+msgstr ""
+
+#: .\extensions\enums\country.py:124
+msgid "Korea (the Democratic People's Republic of)"
+msgstr ""
+
+#: .\extensions\enums\country.py:125
+msgid "Korea (the Republic of)"
+msgstr ""
+
+#: .\extensions\enums\country.py:126
+msgid "Kuwait"
+msgstr ""
+
+#: .\extensions\enums\country.py:127
+msgid "Kyrgyzstan"
+msgstr ""
+
+#: .\extensions\enums\country.py:128
+msgid "Lao People's Democratic Republic"
+msgstr ""
+
+#: .\extensions\enums\country.py:129
+msgid "Latvia"
+msgstr ""
+
+#: .\extensions\enums\country.py:130
+msgid "Lebanon"
+msgstr ""
+
+#: .\extensions\enums\country.py:131
+msgid "Lesotho"
+msgstr ""
+
+#: .\extensions\enums\country.py:132
+msgid "Liberia"
+msgstr ""
+
+#: .\extensions\enums\country.py:133
+msgid "Libya"
+msgstr ""
+
+#: .\extensions\enums\country.py:134
+msgid "Liechtenstein"
+msgstr ""
+
+#: .\extensions\enums\country.py:135
+msgid "Lithuania"
+msgstr ""
+
+#: .\extensions\enums\country.py:136
+msgid "Luxembourg"
+msgstr ""
+
+#: .\extensions\enums\country.py:137
+msgid "Macao"
+msgstr ""
+
+#: .\extensions\enums\country.py:138
+msgid "Madagascar"
+msgstr ""
+
+#: .\extensions\enums\country.py:139
+msgid "Malawi"
+msgstr ""
+
+#: .\extensions\enums\country.py:140
+msgid "Malaysia"
+msgstr ""
+
+#: .\extensions\enums\country.py:141
+msgid "Maldives"
+msgstr ""
+
+#: .\extensions\enums\country.py:142
+msgid "Mali"
+msgstr ""
+
+#: .\extensions\enums\country.py:143
+msgid "Malta"
+msgstr ""
+
+#: .\extensions\enums\country.py:144
+msgid "Marshall Islands"
+msgstr ""
+
+#: .\extensions\enums\country.py:145
+msgid "Martinique"
+msgstr ""
+
+#: .\extensions\enums\country.py:146
+msgid "Mauritania"
+msgstr ""
+
+#: .\extensions\enums\country.py:147
+msgid "Mauritius"
+msgstr ""
+
+#: .\extensions\enums\country.py:148
+msgid "Mayotte"
+msgstr ""
+
+#: .\extensions\enums\country.py:149
+msgid "Mexico"
+msgstr ""
+
+#: .\extensions\enums\country.py:150
+msgid "Micronesia (Federated States of)"
+msgstr ""
+
+#: .\extensions\enums\country.py:151
+msgid "Moldova (the Republic of)"
+msgstr ""
+
+#: .\extensions\enums\country.py:152
+msgid "Monaco"
+msgstr ""
+
+#: .\extensions\enums\country.py:153
+msgid "Mongolia"
+msgstr ""
+
+#: .\extensions\enums\country.py:154
+msgid "Montenegro"
+msgstr ""
+
+#: .\extensions\enums\country.py:155
+msgid "Montserrat"
+msgstr ""
+
+#: .\extensions\enums\country.py:156
+msgid "Morocco"
+msgstr ""
+
+#: .\extensions\enums\country.py:157
+msgid "Mozambique"
+msgstr ""
+
+#: .\extensions\enums\country.py:158
+msgid "Myanmar"
+msgstr ""
+
+#: .\extensions\enums\country.py:159
+msgid "Namibia"
+msgstr ""
+
+#: .\extensions\enums\country.py:160
+msgid "Nauru"
+msgstr ""
+
+#: .\extensions\enums\country.py:161
+msgid "Nepal"
+msgstr ""
+
+#: .\extensions\enums\country.py:162
+msgid "Netherlands (Kingdom of the)"
+msgstr ""
+
+#: .\extensions\enums\country.py:163
+msgid "New Caledonia"
+msgstr ""
+
+#: .\extensions\enums\country.py:164
+msgid "New Zealand"
+msgstr ""
+
+#: .\extensions\enums\country.py:165
+msgid "Nicaragua"
+msgstr ""
+
+#: .\extensions\enums\country.py:166
+msgid "Niger"
+msgstr ""
+
+#: .\extensions\enums\country.py:167
+msgid "Nigeria"
+msgstr ""
+
+#: .\extensions\enums\country.py:168
+msgid "Niue"
+msgstr ""
+
+#: .\extensions\enums\country.py:169
+msgid "Norfolk Island"
+msgstr ""
+
+#: .\extensions\enums\country.py:170
+msgid "North Macedonia"
+msgstr ""
+
+#: .\extensions\enums\country.py:171
+msgid "Northern Mariana Islands"
+msgstr ""
+
+#: .\extensions\enums\country.py:172
+msgid "Norway"
+msgstr ""
+
+#: .\extensions\enums\country.py:173
+msgid "Oman"
+msgstr ""
+
+#: .\extensions\enums\country.py:174
+msgid "Pakistan"
+msgstr ""
+
+#: .\extensions\enums\country.py:175
+msgid "Palau"
+msgstr ""
+
+#: .\extensions\enums\country.py:176
+msgid "Palestine, State of"
+msgstr ""
+
+#: .\extensions\enums\country.py:177
+msgid "Panama"
+msgstr ""
+
+#: .\extensions\enums\country.py:178
+msgid "Papua New Guinea"
+msgstr ""
+
+#: .\extensions\enums\country.py:179
+msgid "Paraguay"
+msgstr ""
+
+#: .\extensions\enums\country.py:180
+msgid "Peru"
+msgstr ""
+
+#: .\extensions\enums\country.py:181
+msgid "Philippines"
+msgstr ""
+
+#: .\extensions\enums\country.py:182
+msgid "Pitcairn"
+msgstr ""
+
+#: .\extensions\enums\country.py:183
+msgid "Poland"
+msgstr ""
+
+#: .\extensions\enums\country.py:184
+msgid "Portugal"
+msgstr ""
+
+#: .\extensions\enums\country.py:185
+msgid "Puerto Rico"
+msgstr ""
+
+#: .\extensions\enums\country.py:186
+msgid "Qatar"
+msgstr ""
+
+#: .\extensions\enums\country.py:187
+msgid "Réunion"
+msgstr ""
+
+#: .\extensions\enums\country.py:188
+msgid "Romania"
+msgstr ""
+
+#: .\extensions\enums\country.py:189
+msgid "Russian Federation"
+msgstr ""
+
+#: .\extensions\enums\country.py:190
+msgid "Rwanda"
+msgstr ""
+
+#: .\extensions\enums\country.py:191
+msgid "Saint Barthélemy"
+msgstr ""
+
+#: .\extensions\enums\country.py:192
+msgid "Saint Helena, Ascension and Tristan da Cunha"
+msgstr ""
+
+#: .\extensions\enums\country.py:193
+msgid "Saint Kitts and Nevis"
+msgstr ""
+
+#: .\extensions\enums\country.py:194
+msgid "Saint Lucia"
+msgstr ""
+
+#: .\extensions\enums\country.py:195
+msgid "Saint Martin (French part)"
+msgstr ""
+
+#: .\extensions\enums\country.py:196
+msgid "Saint Pierre and Miquelon"
+msgstr ""
+
+#: .\extensions\enums\country.py:197
+msgid "Saint Vincent and the Grenadines"
+msgstr ""
+
+#: .\extensions\enums\country.py:198
+msgid "Samoa"
+msgstr ""
+
+#: .\extensions\enums\country.py:199
+msgid "San Marino"
+msgstr ""
+
+#: .\extensions\enums\country.py:200
+msgid "Sao Tome and Principe"
+msgstr ""
+
+#: .\extensions\enums\country.py:201
+msgid "Saudi Arabia"
+msgstr ""
+
+#: .\extensions\enums\country.py:202
+msgid "Senegal"
+msgstr ""
+
+#: .\extensions\enums\country.py:203
+msgid "Serbia"
+msgstr ""
+
+#: .\extensions\enums\country.py:204
+msgid "Seychelles"
+msgstr ""
+
+#: .\extensions\enums\country.py:205
+msgid "Sierra Leone"
+msgstr ""
+
+#: .\extensions\enums\country.py:206
+msgid "Singapore"
+msgstr ""
+
+#: .\extensions\enums\country.py:207
+msgid "Sint Maarten (Dutch part)"
+msgstr ""
+
+#: .\extensions\enums\country.py:208
+msgid "Slovakia"
+msgstr ""
+
+#: .\extensions\enums\country.py:209
+msgid "Slovenia"
+msgstr ""
+
+#: .\extensions\enums\country.py:210
+msgid "Solomon Islands"
+msgstr ""
+
+#: .\extensions\enums\country.py:211
+msgid "Somalia"
+msgstr ""
+
+#: .\extensions\enums\country.py:212
+msgid "South Africa"
+msgstr ""
+
+#: .\extensions\enums\country.py:213
+msgid "South Georgia and the South Sandwich Islands"
+msgstr ""
+
+#: .\extensions\enums\country.py:214
+msgid "South Sudan"
+msgstr ""
+
+#: .\extensions\enums\country.py:215
+msgid "Spain"
+msgstr ""
+
+#: .\extensions\enums\country.py:216
+msgid "Sri Lanka"
+msgstr ""
+
+#: .\extensions\enums\country.py:217
+msgid "Sudan"
+msgstr ""
+
+#: .\extensions\enums\country.py:218
+msgid "Suriname"
+msgstr ""
+
+#: .\extensions\enums\country.py:219
+msgid "Svalbard and Jan Mayen"
+msgstr ""
+
+#: .\extensions\enums\country.py:220
+msgid "Sweden"
+msgstr ""
+
+#: .\extensions\enums\country.py:221
+msgid "Switzerland"
+msgstr ""
+
+#: .\extensions\enums\country.py:222
+msgid "Syrian Arab Republic"
+msgstr ""
+
+#: .\extensions\enums\country.py:223
+msgid "Taiwan (Province of China)"
+msgstr ""
+
+#: .\extensions\enums\country.py:224
+msgid "Tajikistan"
+msgstr ""
+
+#: .\extensions\enums\country.py:225
+msgid "Tanzania, the United Republic of"
+msgstr ""
+
+#: .\extensions\enums\country.py:226
+msgid "Thailand"
+msgstr ""
+
+#: .\extensions\enums\country.py:227
+msgid "Timor-Leste"
+msgstr ""
+
+#: .\extensions\enums\country.py:228
+msgid "Togo"
+msgstr ""
+
+#: .\extensions\enums\country.py:229
+msgid "Tokelau"
+msgstr ""
+
+#: .\extensions\enums\country.py:230
+msgid "Tonga"
+msgstr ""
+
+#: .\extensions\enums\country.py:231
+msgid "Trinidad and Tobago"
+msgstr ""
+
+#: .\extensions\enums\country.py:232
+msgid "Tunisia"
+msgstr ""
+
+#: .\extensions\enums\country.py:233
+msgid "Türkiye"
+msgstr ""
+
+#: .\extensions\enums\country.py:234
+msgid "Turkmenistan"
+msgstr ""
+
+#: .\extensions\enums\country.py:235
+msgid "Turks and Caicos Islands"
+msgstr ""
+
+#: .\extensions\enums\country.py:236
+msgid "Tuvalu"
+msgstr ""
+
+#: .\extensions\enums\country.py:237
+msgid "Uganda"
+msgstr ""
+
+#: .\extensions\enums\country.py:238
+msgid "Ukraine"
+msgstr ""
+
+#: .\extensions\enums\country.py:239
+msgid "United Arab Emirates"
+msgstr ""
+
+#: .\extensions\enums\country.py:240
+msgid "United Kingdom of Great Britain and Northern Ireland"
+msgstr ""
+
+#: .\extensions\enums\country.py:241
+msgid "United States Minor Outlying Islands"
+msgstr ""
+
+#: .\extensions\enums\country.py:242
+msgid "United States of America"
+msgstr ""
+
+#: .\extensions\enums\country.py:243
+msgid "Uruguay"
+msgstr ""
+
+#: .\extensions\enums\country.py:244
+msgid "Uzbekistan"
+msgstr ""
+
+#: .\extensions\enums\country.py:245
+msgid "Vanuatu"
+msgstr ""
+
+#: .\extensions\enums\country.py:246
+msgid "Venezuela (Bolivarian Republic of)"
+msgstr ""
+
+#: .\extensions\enums\country.py:247
+#, fuzzy
+#| msgid "Vietnamese"
+msgid "Viet Nam"
+msgstr "Tiếng Việt"
+
+#: .\extensions\enums\country.py:248
+msgid "Virgin Islands (British)"
+msgstr ""
+
+#: .\extensions\enums\country.py:249
+msgid "Virgin Islands (U.S.)"
+msgstr ""
+
+#: .\extensions\enums\country.py:250
+msgid "Wallis and Futuna"
+msgstr ""
+
+#: .\extensions\enums\country.py:251
+msgid "Western Sahara"
+msgstr ""
+
+#: .\extensions\enums\country.py:252
+msgid "Yemen"
+msgstr ""
+
+#: .\extensions\enums\country.py:253
+msgid "Zambia"
+msgstr ""
+
+#: .\extensions\enums\country.py:254
+msgid "Zimbabwe"
+msgstr ""
+
+#: .\extensions\enums\gender.py:6
+msgid "Male"
+msgstr "Nam"
+
+#: .\extensions\enums\gender.py:7
+msgid "Female"
+msgstr "Nữ"
+
+#: .\extensions\relations.py:32
+#, python-brace-format
+msgid "Does not exist: {value}."
+msgstr "Không tồn tại: {value}."
+
+#: .\extensions\relations.py:33
+msgid "Invalid value."
+msgstr "Giá trị không hợp lệ."
+
+#: .\extensions\relations.py:61
+#, python-format
+msgid ""
+"%(class_name)s: `%(model_name)s.%(lookup_field)s` is not unique — one value "
+"may match multiple rows."
+msgstr ""
+"%(class_name)s: `%(model_name)s.%(lookup_field)s` không unique — một giá trị "
+"có thể khớp nhiều bản ghi."
+
+#: .\extensions\validators\file_name.py:15
+#: .\extensions\validators\file_size.py:17
+#: .\extensions\validators\file_size.py:18
+#: .\extensions\validators\file_size.py:32
 msgid "The selected file is invalid."
 msgstr "Tệp đã chọn không hợp lệ."
 
-#: ..\extensions\validators\file_size.py
+#: .\extensions\validators\file_size.py:19
 msgid "The selected file is too large."
 msgstr "Tệp đã chọn quá lớn."
 
-#: ..\extensions\validators\file_type.py
+#: .\extensions\validators\file_type.py:148
 msgid "Image"
 msgstr "Ảnh"
 
-#: ..\extensions\validators\file_type.py
+#: .\extensions\validators\file_type.py:185
 #, python-format
 msgid "Only these file types are accepted: %(file_types)s."
 msgstr "Chỉ nhận các loại tệp: %(file_types)s."
 
-#: ..\extensions\validators\file_type.py
+#: .\extensions\validators\file_type.py:187
 #, python-format
 msgid ""
 "The content of “%(name)s” does not match the %(extension)s format. The file "
@@ -78,144 +1105,225 @@ msgstr ""
 "Nội dung tệp “%(name)s” không đúng định dạng %(extension)s. Tệp có thể bị "
 "đổi đuôi hoặc bị hỏng."
 
-#: ..\extensions\validators\json.py:16
-#, python-format
-msgid "Enter a valid value for \"%(key)s\"."
-msgstr "Vui lòng nhập giá trị hợp lệ cho \"%(key)s\"."
-
-#: ..\extensions\validators\json.py:17
-#, python-format
-msgid "Use a %(expected)s value. Received %(actual)s."
-msgstr ""
-"Vui lòng dùng giá trị kiểu %(expected)s. Giá trị hiện tại là %(actual)s."
-
-#: ..\extensions\validators\json.py:18
-#, python-format
-msgid "Remove unsupported keys: %(keys)s."
-msgstr "Vui lòng bỏ các khóa không được hỗ trợ: %(keys)s."
-
-#: ..\extensions\validators\json.py:27
-msgid "Enter a valid JSON object."
-msgstr "Vui lòng nhập một đối tượng JSON hợp lệ."
-
-#: ..\extensions\validators\string.py:26
+#: .\extensions\validators\string.py:26
 msgid "Enter a valid phone number in E.164 format, for example +84901234567."
 msgstr ""
 "Vui lòng nhập số điện thoại hợp lệ theo định dạng E.164, ví dụ +84901234567."
 
-#: ..\extensions\validators\string.py:32
+#: .\extensions\validators\string.py:32
 msgid "Enter a valid hex color, for example #fff or #1a2b3c."
 msgstr "Vui lòng nhập mã màu hex hợp lệ, ví dụ #fff hoặc #1a2b3c."
 
-#: .\i18n\drf.py:5
+#: .\i18n\drf.py:4
 msgid "Authentication credentials were not provided."
 msgstr "Vui lòng đăng nhập để tiếp tục."
 
-#: .\i18n\drf.py:6
+#: .\i18n\drf.py:5
 msgid "Incorrect authentication credentials."
 msgstr "Thông tin đăng nhập không chính xác."
 
-#: .\i18n\drf.py:7
+#: .\i18n\drf.py:6
 msgid "You do not have permission to perform this action."
 msgstr "Bạn không có quyền thực hiện thao tác này."
 
-#: .\i18n\drf.py:8
+#: .\i18n\drf.py:7
 msgid "Not found."
 msgstr "Không tìm thấy dữ liệu."
 
-#: .\i18n\drf.py:9
+#: .\i18n\drf.py:8
 #, python-brace-format
 msgid "Method \"{method}\" not allowed."
 msgstr "Phương thức \"{method}\" không được hỗ trợ."
 
-#: .\i18n\drf.py:10
+#: .\i18n\drf.py:9
 msgid "Could not satisfy the request Accept header."
 msgstr "Máy chủ không hỗ trợ định dạng phản hồi được yêu cầu."
 
-#: .\i18n\drf.py:11
+#: .\i18n\drf.py:10
 #, python-brace-format
 msgid "Unsupported media type \"{media_type}\" in request."
 msgstr "Định dạng nội dung \"{media_type}\" không được hỗ trợ."
 
-#: .\i18n\drf.py:12
+#: .\i18n\drf.py:11
 msgid "Request was throttled."
 msgstr "Bạn đang gửi quá nhiều yêu cầu. Vui lòng thử lại sau."
 
-#: .\i18n\simplejwt.py:5
+#: .\i18n\simplejwt.py:4
 msgid "Authorization header must contain two space-delimited values"
 msgstr "Thông tin xác thực không hợp lệ."
 
-#: .\i18n\simplejwt.py:6
+#: .\i18n\simplejwt.py:5
 msgid "Given token not valid for any token type"
 msgstr "Phiên đăng nhập không hợp lệ."
 
-#: .\i18n\simplejwt.py:7
+#: .\i18n\simplejwt.py:6
 msgid "Token contained no recognizable user identification"
 msgstr "Phiên đăng nhập không xác định được người dùng."
 
-#: .\i18n\simplejwt.py:8
+#: .\i18n\simplejwt.py:7
 msgid "User not found"
 msgstr "Không tìm thấy người dùng."
 
-#: .\i18n\simplejwt.py:9
+#: .\i18n\simplejwt.py:8
 msgid "User is inactive"
 msgstr "Tài khoản này đang bị vô hiệu hóa."
 
-#: .\i18n\simplejwt.py:10
+#: .\i18n\simplejwt.py:9
 msgid "The user's password has been changed."
 msgstr "Mật khẩu đã thay đổi. Vui lòng đăng nhập lại."
 
-#: .\i18n\simplejwt.py:11
+#: .\i18n\simplejwt.py:10
 msgid "Token is invalid"
 msgstr "Phiên đăng nhập không hợp lệ."
 
-#: .\i18n\simplejwt.py:12
+#: .\i18n\simplejwt.py:11
 msgid "Token is expired"
 msgstr "Phiên đăng nhập đã hết hạn."
 
-#: .\i18n\simplejwt.py:13
+#: .\i18n\simplejwt.py:12
 msgid "Token is invalid or expired"
 msgstr "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
 
-#: .\i18n\simplejwt.py:14
+#: .\i18n\simplejwt.py:13
 msgid "No active account found with the given credentials"
 msgstr ""
 "Thông tin đăng nhập không chính xác hoặc tài khoản không còn hoạt động."
 
-#: .\i18n\simplejwt.py:15
+#: .\i18n\simplejwt.py:14
 msgid "No active account found for the given token."
 msgstr "Phiên đăng nhập không còn hợp lệ cho tài khoản này."
 
-#: .\i18n\simplejwt.py:16
+#: .\i18n\simplejwt.py:15
 msgid "Token is blacklisted"
 msgstr "Phiên đăng nhập này đã bị thu hồi."
 
-#: .\i18n\simplejwt.py:17
+#: .\i18n\simplejwt.py:16
 msgid "Cannot create token with no type or lifetime"
 msgstr "Không thể tạo phiên đăng nhập."
 
-#: .\i18n\simplejwt.py:18
+#: .\i18n\simplejwt.py:17
 msgid "Token has no id"
 msgstr "Phiên đăng nhập không hợp lệ."
 
-#: .\i18n\simplejwt.py:19
+#: .\i18n\simplejwt.py:18
 msgid "Token has no type"
 msgstr "Phiên đăng nhập không hợp lệ."
 
-#: .\i18n\simplejwt.py:20
+#: .\i18n\simplejwt.py:19
 msgid "Token has wrong type"
 msgstr "Phiên đăng nhập không phù hợp cho thao tác này."
 
-#: .\i18n\simplejwt.py:21
+#: .\i18n\simplejwt.py:20
 #, python-brace-format
 msgid "Token has no '{}' claim"
 msgstr "Phiên đăng nhập thiếu thông tin '{}'."
 
-#: .\i18n\simplejwt.py:22
+#: .\i18n\simplejwt.py:21
 #, python-brace-format
 msgid "Token '{}' claim has expired"
 msgstr "Thông tin '{}' trong phiên đăng nhập đã hết hạn."
 
-#: .\shared_kernel\services.py:20
+#: .\identity\serializers.py:76 .\identity\serializers.py:79
+#, fuzzy
+#| msgid "Token is invalid or expired"
+msgid "The password reset link is invalid or has expired."
+msgstr "Phiên đăng nhập không hợp lệ hoặc đã hết hạn."
+
+#: .\identity\tasks\email.py:24
+#: .\identity\templates\email\password_reset_body.html:7
+#: .\identity\templates\email\password_reset_body.html:17
+msgid "Password reset"
+msgstr ""
+
+#: .\identity\templates\email\password_reset_body.html:20
+#, python-format
+msgid ""
+"You're receiving this email because a password reset was requested for your "
+"account (%(username)s)."
+msgstr ""
+
+#: .\identity\templates\email\password_reset_body.html:23
+msgid "Click the button below to choose a new password:"
+msgstr ""
+
+#: .\identity\templates\email\password_reset_body.html:27
+msgid "Reset password"
+msgstr ""
+
+#: .\identity\templates\email\password_reset_body.html:31
+msgid "Or copy and paste this link into your browser:"
+msgstr ""
+
+#: .\identity\templates\email\password_reset_body.html:37
+msgid ""
+"This link expires in 24 hours. If you did not request a reset, you can "
+"ignore this email."
+msgstr ""
+
+#: .\journal\models.py:8
+msgid "Info"
+msgstr ""
+
+#: .\journal\models.py:9
+msgid "Success"
+msgstr ""
+
+#: .\journal\models.py:10
+msgid "Warning"
+msgstr ""
+
+#: .\journal\models.py:11
+msgid "Error"
+msgstr ""
+
+#: .\journal\models.py:12
+msgid "Critical"
+msgstr ""
+
+#: .\notification\models.py:9
+msgid "Normal"
+msgstr ""
+
+#: .\notification\models.py:10
+msgid "Alert"
+msgstr ""
+
+#: .\notification\models.py:11
+msgid "Reminder"
+msgstr ""
+
+#: .\shared_kernel\services.py:21
 msgid "System"
 msgstr "Hệ thống"
+
+#: .\user\models.py:42
+msgid "username"
+msgstr ""
+
+#: .\user\models.py:45
+msgid "Required. 150 characters or fewer. Letters, digits and @/./+/-/_ only."
+msgstr ""
+
+#: .\user\models.py:48 .\user\models.py:70 .\user\serializers.py:82
+msgid "A user with that username already exists."
+msgstr "Đã tồn tại người dùng với tên đăng nhập này."
+
+#: .\user\serializers.py:58
+msgid "A user with that email already exists."
+msgstr "Đã tồn tại người dùng với email này."
+
+#: .\user\serializers.py:145
+msgid "The current password is incorrect."
+msgstr "Mật khẩu hiện tại không chính xác."
+
+#: .\user\serializers.py:150
+msgid "The new password must be different from the current password."
+msgstr "Mật khẩu mới phải khác mật khẩu hiện tại."
+
+#: .\utils\excel.py:100
+msgid "All"
+msgstr "Tất cả"
+
+#: .\utils\excel.py:581
+msgid "ExcelWorkbookConfig must contain at least one sheet."
+msgstr "ExcelWorkbookConfig phải có ít nhất một sheet."

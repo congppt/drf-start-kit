@@ -1,5 +1,5 @@
 from collections.abc import Callable
-from datetime import date, datetime, tzinfo
+from datetime import date, datetime, time
 
 from django.utils import dateparse, timezone
 
@@ -21,23 +21,28 @@ class TimeProvider:
     def is_future(self, value: datetime) -> bool:
         return value > self.now()
 
+    def ensure_aware(self, value: datetime) -> datetime:
+        if timezone.is_naive(value):
+            return timezone.make_aware(value)
+        return value
+
     def local_date(self, value: datetime | None = None) -> date:
         """Return the date of `value` (or of `now()`) in the current time zone."""
-        return timezone.localdate(value or self.now())
+        return timezone.localdate(self.ensure_aware(value or self.now()))
 
-    def local_time(self, value: datetime | None = None, tz: tzinfo | None = None) -> datetime:
-        """Convert an aware `value` (or `now()`) to `tz`, defaulting to the current time zone."""
-        return timezone.localtime(value or self.now(), tz)
+    def local_time(self, value: datetime | None = None) -> datetime:
+        """Convert an aware `value` (or `now()`) to the current time zone."""
+        return timezone.localtime(self.ensure_aware(value or self.now()))
 
-    def parse(self, value: str, tz: tzinfo | None = None) -> datetime:
-        """Parse an ISO 8601 string into an aware datetime; naive input is read in `tz`."""
+    def combine_local(self, date_: date, time_: time) -> datetime:
+        return self.ensure_aware(datetime.combine(date_, time_))
+
+    def parse(self, value: str) -> datetime:
+        """Parse an ISO 8601 string into an aware datetime (naive strings use the project time zone)."""
         parsed = dateparse.parse_datetime(value)
         if parsed is None:
             raise ValueError(f"Invalid datetime: {value!r}")
-        return parsed if timezone.is_aware(parsed) else timezone.make_aware(parsed, tz)
-
-    def current_timezone(self) -> tzinfo:
-        return timezone.get_current_timezone()
+        return self.ensure_aware(parsed)
 
 
 clock = TimeProvider()

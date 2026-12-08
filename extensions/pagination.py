@@ -1,9 +1,12 @@
+from collections import OrderedDict
+
 from rest_framework.pagination import CursorPagination, LimitOffsetPagination, PageNumberPagination
+from rest_framework.response import Response
 
 __CACHE = {}
 
 
-def limit_offset_class(maximum_limit: int | None = 100):
+def limit_offset_class(maximum_limit: int | None):
     """
     Create a custom limit offset pagination class with a maximum limit.
     Arguments:
@@ -26,3 +29,29 @@ def limit_offset_class(maximum_limit: int | None = 100):
 
 Max100LimitOffsetPagination = limit_offset_class(100)
 
+class FullDataLimitOffsetPagination(LimitOffsetPagination):
+    """
+    Full queryset, still LimitOffset envelope.
+
+    Ignores client `limit`/`offset`. Response shape matches LimitOffset:
+    `{ count, next, previous, results }` with `next`/`previous` always null.
+    """
+
+    def paginate_queryset(self, queryset, request, view=None):
+        self.request = request
+        self.offset = 0
+        self.count = self.get_count(queryset)
+        self.limit = self.count
+        return list(queryset)
+
+    def get_paginated_response(self, data):
+        return Response(
+            OrderedDict(
+                [
+                    ("count", self.count),
+                    ("next", None),
+                    ("previous", None),
+                    ("results", data),
+                ]
+            )
+        )
