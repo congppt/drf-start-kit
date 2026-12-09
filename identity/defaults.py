@@ -3,7 +3,12 @@
 `permissions` entries are `app_label.codename` strings resolved against installed
 apps at migrate time. A missing codename raises ``DoesNotExist`` when permissions
 are resolved.
+
+Group ``pk`` values are fixed across environments so callers can map ``MEMBER_GROUP_NAME``
+(and other names) to an id without querying ``Group``.
 """
+
+from typing import NamedTuple
 
 MEMBER_GROUP_NAME = "MEMBER"
 ADMIN_GROUP_NAME = "ADMIN"
@@ -19,8 +24,17 @@ _ADMIN_PERMISSIONS: frozenset[str] = _MEMBER_PERMISSIONS | frozenset(
     }
 )
 
-# Stable sort order `(pk_hint, name)`; pk_hint is for documentation / fixtures only.
-DEFAULT_GROUPS: dict[tuple[int, str], frozenset[str]] = {
-    (1, MEMBER_GROUP_NAME): _MEMBER_PERMISSIONS,
-    (2, ADMIN_GROUP_NAME): _ADMIN_PERMISSIONS,
+
+class DefaultGroupSpec(NamedTuple):
+    pk: int
+    permissions: frozenset[str]
+
+
+DEFAULT_GROUPS: dict[str, DefaultGroupSpec] = {
+    MEMBER_GROUP_NAME: DefaultGroupSpec(1, _MEMBER_PERMISSIONS),
+    ADMIN_GROUP_NAME: DefaultGroupSpec(2, _ADMIN_PERMISSIONS),
 }
+
+
+def default_group_pk(name: str) -> int:
+    return DEFAULT_GROUPS[name].pk
