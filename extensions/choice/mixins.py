@@ -1,6 +1,6 @@
 from django.core.exceptions import ImproperlyConfigured
 
-from .. import filters, permissions
+from .. import filters
 from .serializers import ChoiceSerializer
 
 
@@ -44,6 +44,8 @@ class ChoiceListModelMixin:
 
     def get_permissions(self):
         """Ensure ``ChoiceModelPermissions`` is in the permission_classes list."""
+        from .. import permissions
+
         if permissions.ChoiceModelPermissions not in (self.permission_classes or []):
             raise ImproperlyConfigured(
                 "ChoiceModelPermissions must be in the permission_classes list when using ChoiceListModelMixin"
