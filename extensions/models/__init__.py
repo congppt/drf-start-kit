@@ -46,7 +46,13 @@ from django.db.models import (
     UUIDField,
 )
 
-from .choice import TextChoiceField
+from ..choice import TextChoiceField
+from ..prefix_auto import (
+    BigSequenceField,
+    PrefixedSequenceField,
+    SequenceField,
+    SmallSequenceField,
+)
 
 __all__ = [
     "CASCADE",
@@ -58,6 +64,7 @@ __all__ = [
     "SET_NULL",
     "BigAutoField",
     "BigIntegerField",
+    "BigSequenceField",
     "BinaryField",
     "BooleanField",
     "CharField",
@@ -86,9 +93,12 @@ __all__ = [
     "PositiveBigIntegerField",
     "PositiveIntegerField",
     "PositiveSmallIntegerField",
+    "PrefixedSequenceField",
+    "SequenceField",
     "SlugField",
     "SmallAutoField",
     "SmallIntegerField",
+    "SmallSequenceField",
     "TextChoiceField",
     "TextChoices",
     "TextField",
