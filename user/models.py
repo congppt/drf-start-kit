@@ -1,3 +1,4 @@
+from django.contrib.auth.hashers import acheck_password, check_password
 from django.contrib.auth.models import AbstractUser
 from django.contrib.auth.models import UserManager as BaseUserManager
 from django.contrib.auth.validators import UnicodeUsernameValidator
@@ -8,6 +9,7 @@ from django.utils.translation import gettext_lazy as _
 from shared_kernel.models import audit
 
 _SYS_CREATE_SUPERUSER = audit.SystemActor("user", "create-superuser")
+_SYS_UPGRADE_PASSWORD = audit.SystemActor("user", "upgrade-password")
 
 
 class _UserManager(audit.AuditableManager, BaseUserManager):
@@ -75,11 +77,29 @@ class User(audit.AuditableModel, AbstractUser):
                 name="uq_user_email_ci_when_set",
             ),
             models.UniqueConstraint(
-                fields=["avatar"],
-                condition=models.Q(avatar__isnull=False),
-                name="uq_user_avatar",
+            fields=["avatar"],
+            condition=models.Q(avatar__isnull=False),
+            name="uq_user_avatar",
             ),
         ]
+
+    def check_password(self, raw_password):
+        def setter(raw_password):
+            self.set_password(raw_password)
+            # Password hash upgrades shouldn't be considered password changes.
+            self._password = None
+            self.save(update_fields=["password"], performed_by=_SYS_UPGRADE_PASSWORD)
+
+        return check_password(raw_password, self.password, setter)
+
+    async def acheck_password(self, raw_password):
+        async def setter(raw_password):
+            self.set_password(raw_password)
+            # Password hash upgrades shouldn't be considered password changes.
+            self._password = None
+            await self.asave(update_fields=["password"], performed_by=_SYS_UPGRADE_PASSWORD)
+
+        return await acheck_password(raw_password, self.password, setter)
 
     def __str__(self) -> str:
         full_name = self.get_full_name()

@@ -8,7 +8,7 @@ JSON keys are camelCase. Python stays snake_case.
 
 ## Routes
 
-Mounted from `config/urls.py`.
+Mounted from `config/urls.py`. Paths below assume empty `CONTEXT_ROOT`. When set (for example `snapshift`), every route is under that prefix (`/snapshift/api/...`).
 
 | Resource | URL |
 |----------|-----|
@@ -99,6 +99,7 @@ python manage.py migrate --database=logs
 | `MINIO__SECURE` | no | `true` or `false`. Default `false` |
 | `MINIO__REGION` | no | SigV4 region. Default `us-east-1` |
 | `FRONTEND_URL` | no | Frontend base URL, used in password-reset links. Its origin is the only CORS origin allowed. Default `http://localhost:3000` |
+| `CONTEXT_ROOT` | no | API mount prefix. Empty or `/` → `/api/`. Normalized to `prefix/` for URLconf (`snapshift` → `snapshift/api/`) |
 | `EMAIL__HOST` | for SMTP | Empty in `LOCAL` sends mail to the console backend |
 | `EMAIL__PORT` | no | Default `587` |
 | `EMAIL__HOST_USER` | no | SMTP username |
@@ -160,7 +161,7 @@ Put a new resource in its own app: `models.py`, `serializers.py`, `viewsets.py`,
 
 `config/urls.py` includes `shared_kernel`, `identity`, `user`, `notification`, and `attachment`. Health, choices, and Swagger are registered in `shared_kernel/urls.py`. There is no auto-discovery of view modules.
 
-`journal` is optional and off by default. To enable it, uncomment it in `INSTALLED_APPS` and its line in `config/urls.py`. `DATABASE_ROUTERS` follows `INSTALLED_APPS` on its own.
+`journal` is optional and off by default. To enable it, uncomment it in `INSTALLED_APPS`. Root URLconf auto-includes each project app's `urls` module; `DATABASE_ROUTERS` follows `INSTALLED_APPS` on its own.
 
 ## Conventions
 
@@ -223,6 +224,8 @@ For a fixed `TextChoices` enum, keep it next to the model that stores it. `exten
 Register enums from the app's `AppConfig.ready` with `shared_kernel.services.register_choices(MyEnum)`. `GET /api/choices/` then returns `{"myEnum": [{"value", "label", "color"}]}`, with labels in the request's language (`BaseChoiceSerializer`). A subset that a form may pick is a business rule and gets its own endpoint.
 
 `TextChoiceField` stores a `TextChoices` member. Pass the enum class as `choices`, not `Enum.choices`.
+
+`extensions.prefix_auto` provides PostgreSQL-only `PrefixedSequenceField` and AutoField-style sequence columns (`SequenceField`, `BigSequenceField`, `SmallSequenceField` — same `data_types` / `data_types_suffix` mechanism, not locked to PK). Put separators in `prefix` (e.g. `"TC-"`). See `extensions/prefix_auto/__init__.py`.
 
 ## Auditable models
 

@@ -83,7 +83,9 @@ class _AuditableQuerySet(models.QuerySet):
         identifier = _extract_actor_identifier(actor)
         for obj in objs:
             obj.updated_by = identifier
-        return super().bulk_update(objs, field_names, *args, **kwargs)
+        return models.QuerySet(model=self.model, using=self._db, hints=self._hints).bulk_update(
+            objs, field_names, *args, **kwargs
+        )
 
     def create(self, *args, **kwargs):
         """
@@ -145,7 +147,21 @@ class AuditableModel(models.Model):
 
     def save(self, *args, **kwargs):
         actor = _validate_performed_by(kwargs.pop("performed_by"))
-        self.created_by = self.created_by or _extract_actor_identifier(actor)
+        identifier = _extract_actor_identifier(actor)
+        created_by_set = not self.created_by
+        if created_by_set:
+            self.created_by = identifier
         if not self.is_deleted:
-            self.updated_by = _extract_actor_identifier(actor)
+            self.updated_by = identifier
+
+        update_fields = kwargs.get("update_fields")
+        if update_fields is not None:
+            fields = set(update_fields)
+            if created_by_set:
+                fields.add("created_by")
+            if not self.is_deleted:
+                fields.add("updated_by")
+            fields.add("updated_at")
+            kwargs["update_fields"] = list(fields)
+
         return super().save(*args, **kwargs)
