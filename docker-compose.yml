@@ -60,7 +60,11 @@ services:
     ports:
       - 8000:8000
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health/live/"]
+      test:
+        [
+          "CMD-SHELL",
+          'python -c "import urllib.request; import env; urllib.request.urlopen(f\"http://127.0.0.1:8000/{env.CONTEXT_ROOT}api/health/live/\")"',
+        ]
       interval: 60s
       timeout: 10s
       retries: 3

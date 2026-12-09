@@ -1,29 +1,47 @@
-"""
-URL configuration for config project.
+"""Root URLconf: project apps under ``{CONTEXT_ROOT}api/``."""
 
-The `urlpatterns` list routes URLs to views. For more information please see:
-    https://docs.djangoproject.com/en/6.0/topics/http/urls/
-Examples:
-Function views
-    1. Add an import:  from my_app import views
-    2. Add a URL to urlpatterns:  path('', views.home, name='home')
-Class-based views
-    1. Add an import:  from other_app.views import Home
-    2. Add a URL to urlpatterns:  path('', Home.as_view(), name='home')
-Including another URLconf
-    1. Import the include() function: from django.urls import include, path
-    2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
-"""
+from __future__ import annotations
 
-from django.urls import include, path
+import importlib.util
+from collections.abc import Iterable
+from pathlib import Path
+
+from django.apps import apps
+from django.conf import settings
+from django.urls import URLPattern, URLResolver, include, path
 from django.views.generic import RedirectView
 
-urlpatterns = [
-    path("api/", include("shared_kernel.urls")),
-    # path("api/", include("journal.urls")),
-    path("api/", include("identity.urls")),
-    path("api/", include("user.urls")),
-    path("api/", include("notification.urls")),
-    path("api/", include("attachment.urls")),
-    path("", RedirectView.as_view(url="api/", permanent=False)),
-]
+import env
+
+URLPatternList = list[URLPattern | URLResolver]
+
+
+def iter_installed_apps_url_module() -> Iterable[str]:
+    """Yield ``<app>.urls`` for installed apps that live under ``BASE_DIR`` and define urls."""
+    base = Path(settings.BASE_DIR).resolve()
+    for config in apps.get_app_configs():
+        try:
+            Path(config.path).resolve().relative_to(base)
+        except ValueError:
+            continue
+        module = f"{config.name}.urls"
+        if importlib.util.find_spec(module) is None:
+            continue
+        yield module
+
+
+def build_urlpatterns() -> URLPatternList:
+    # env.CONTEXT_ROOT is "" or "prefix/" (see env.read_context_root).
+    api_urlpatterns = [path("", include(module)) for module in iter_installed_apps_url_module()]
+    urlpatterns: URLPatternList = [
+        path(f"{env.CONTEXT_ROOT}api/", include(api_urlpatterns)),
+        path(env.CONTEXT_ROOT, RedirectView.as_view(url="api/", permanent=False)),
+    ]
+    if env.CONTEXT_ROOT:
+        urlpatterns.append(
+            path("", RedirectView.as_view(url=f"/{env.CONTEXT_ROOT}api/", permanent=False)),
+        )
+    return urlpatterns
+
+
+urlpatterns = build_urlpatterns()

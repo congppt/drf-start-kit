@@ -78,16 +78,15 @@ FRONTEND_ORIGIN = f"{__parsed_frontend_url.scheme}://{__parsed_frontend_url.netl
 
 
 def read_context_root(getenv: Callable[[str, str | None], str | None] = os.getenv) -> str:
-    """Normalize CONTEXT_ROOT to a leading slash and no trailing slash.
+    """Normalize CONTEXT_ROOT to a Django URLconf prefix: ``""`` or ``prefix/``.
 
-    Empty or "/" means the API is served at /api/. Other values are prefixed:
-    snapshift -> /snapshift, so routes live at /snapshift/api/.
+    Empty or "/" means routes at ``api/``. ``snapshift`` / ``/snapshift`` /
+    ``/snapshift/`` all become ``snapshift/`` → ``snapshift/api/``.
     """
-    value = (getenv("CONTEXT_ROOT", None) or "").strip()
-    if not value or value == "/":
+    value = (getenv("CONTEXT_ROOT", None) or "").strip().strip("/")
+    if not value:
         return ""
-    prefixed = value if value.startswith("/") else f"/{value}"
-    return prefixed.rstrip("/")
+    return f"{value}/"
 
 
 CONTEXT_ROOT = read_context_root()

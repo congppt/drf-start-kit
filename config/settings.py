@@ -10,7 +10,6 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 
-import sys
 from pathlib import Path
 
 from django.utils.timezone import timedelta
@@ -185,25 +184,6 @@ CACHES = {
     }
 }
 
-def _huey_database():
-    """Postgres pool for workers; local SQLite for i18n CLI so settings load without DB_URL reachable."""
-    if len(sys.argv) >= 2 and sys.argv[1] in ("makemessages", "compilemessages"):
-        from peewee import SqliteDatabase
-
-        return SqliteDatabase(str(BASE_DIR / LOG_DIR / "huey-i18n.sqlite3"))
-    return PooledPostgresqlDatabase(
-        env.DB_NAME,
-        user=env.DB_USER,
-        password=env.DB_PASSWORD,
-        host=env.DB_HOST,
-        port=env.DB_PORT,
-        **env.DB_OPTIONS,
-        max_connections=env.HUEY_WORKERS + 5,  # Safety overhead
-        stale_timeout=300,
-        timeout=30,
-    )
-
-
 # Background worker
 HUEY = {
     "huey_class": "huey.contrib.sql_huey.SqlHuey",  # Huey implementation to use.
@@ -214,7 +194,17 @@ HUEY = {
     "immediate": False,  # If true, run synchronously. Periodic task cannot run in sync mode
     "utc": True,  # Use UTC for all times internally.
     "blocking": True,  # Perform blocking pop rather than poll Redis.
-    "database": _huey_database(),
+    "database": PooledPostgresqlDatabase(
+        env.DB_NAME,
+        user=env.DB_USER,
+        password=env.DB_PASSWORD,
+        host=env.DB_HOST,
+        port=env.DB_PORT,
+        **env.DB_OPTIONS,
+        max_connections=env.HUEY_WORKERS + 5,  # Safety overhead
+        stale_timeout=300,
+        timeout=30,
+    ),
     "consumer": {
         "workers": env.HUEY_WORKERS,
         "worker_type": "thread",
