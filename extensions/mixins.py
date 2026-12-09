@@ -5,9 +5,9 @@ from rest_framework.mixins import (
     RetrieveModelMixin,
     UpdateModelMixin,
 )
-from rest_framework_extensions.mixins import NestedViewSetMixin
 
 from extensions.choice.mixins import ChoiceListModelMixin
+from extensions.nested.mixins import NestedViewSetMixin
 
 __all__ = [
     "ChoiceListModelMixin",

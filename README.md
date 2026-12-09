@@ -170,7 +170,7 @@ Put a new resource in its own app: `models.py`, `serializers.py`, `viewsets.py`,
 - Use `get_serializer_class()` when create, update, and read shapes differ.
 - Pass `performed_by=request.user` on auditable writes. The mixins in `shared_kernel.mixins` do this for create, update, and destroy.
 - Call `select_related()` and `prefetch_related()` on the viewset queryset when the serializer touches relations.
-- Import filters, pagination, permissions, throttling, validators, and DRF mixins (including `ChoiceListModelMixin`) from `extensions`. Import choice fields and serializers from `extensions.choice` (`ChoiceModelPermissions` lives on `extensions.permissions`). Import `SystemActor` and the audit model from `shared_kernel.models.audit`. Inside an app, use relative imports for that app's modules.
+- Import filters, pagination, permissions, throttling, validators, and DRF mixins (including `ChoiceListModelMixin`) from `extensions`. Import nested routers (`ExtendedDefaultRouter`, and so on) from `extensions.routers`. Import choice fields and serializers from `extensions.choice` (`ChoiceModelPermissions` lives on `extensions.permissions`). Import `SystemActor` and the audit model from `shared_kernel.models.audit`. Inside an app, use relative imports for that app's modules.
 - Keep a simple create or update in the serializer. Move the function into the app's `services.py` when a task or management command must run the same write. `user/services.py` and `attachment/services.py` are the examples. Reads stay on the viewset queryset.
 
 Import order is standard library, third-party, then this project's packages. Ruff enforces that. See [Ruff](#ruff).

@@ -1,4 +1,4 @@
-from rest_framework_extensions import routers
+from extensions import routers
 
 from ..viewsets import GroupPermissionViewSet, GroupViewSet
 

@@ -1,0 +1,1 @@
+"""Nested routes (drf-extensions subset). Implementation lives in :mod:`routers` and :mod:`mixins`."""
