@@ -14,9 +14,9 @@ from pathlib import Path
 
 from django.utils.timezone import timedelta
 from django.utils.translation import gettext_lazy as _
-from playhouse.pool import PooledPostgresqlDatabase
 
 import env
+from extensions.config import build_database_config, build_huey_config
 from utils.log import LOG_DIR
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -146,29 +146,18 @@ WSGI_APPLICATION = "config.wsgi.application"
 LOG_DB = "logs"
 
 DATABASES = {
-    "default": {
-        # "ENGINE": "django.db.backends.sqlite3",
-        # "NAME": BASE_DIR / "db.sqlite3",
-        "ENGINE": "django.db.backends.postgresql",
-        "NAME": env.DB_NAME,
-        "USER": env.DB_USER,
-        "PASSWORD": env.DB_PASSWORD,
-        "HOST": env.DB_HOST,
-        "PORT": env.DB_PORT,
-        "CONN_HEALTH_CHECKS": True,
-        "OPTIONS": {
-            "pool": {
-                "min_size": env.DB_POOL_MIN_SIZE,
-                "max_size": env.DB_POOL_MAX_SIZE,
-            },
-            **env.DB_OPTIONS,
-        },
-    },
+    "default": build_database_config(
+        env.DB_URL,
+        db_pool_min_size=env.DB_POOL_MIN_SIZE,
+        db_pool_max_size=env.DB_POOL_MAX_SIZE,
+    ),
     LOG_DB: {
         "ENGINE": "django.db.backends.sqlite3",
         "NAME": BASE_DIR / LOG_DIR / f"{LOG_DB}.sqlite3",
     },
 }
+
+HUEY = build_huey_config(env.DB_URL, huey_workers=env.HUEY_WORKERS)
 
 DATABASE_ROUTERS = ["journal.db_router.LogDBRouter"] if "journal" in INSTALLED_APPS else []
 
@@ -183,41 +172,6 @@ CACHES = {
         **({} if DEBUG else {"LOCATION": env.REDIS_URL}),
     }
 }
-
-# Background worker
-HUEY = {
-    "huey_class": "huey.contrib.sql_huey.SqlHuey",  # Huey implementation to use.
-    "name": DATABASES["default"]["NAME"],  # Use db name for huey.
-    "results": True,  # Store return values of tasks.
-    "store_none": False,  # If a task returns None, do not save to results.
-    # 'immediate_use_memory': False,
-    "immediate": False,  # If true, run synchronously. Periodic task cannot run in sync mode
-    "utc": True,  # Use UTC for all times internally.
-    "blocking": True,  # Perform blocking pop rather than poll Redis.
-    "database": PooledPostgresqlDatabase(
-        env.DB_NAME,
-        user=env.DB_USER,
-        password=env.DB_PASSWORD,
-        host=env.DB_HOST,
-        port=env.DB_PORT,
-        **env.DB_OPTIONS,
-        max_connections=env.HUEY_WORKERS + 5,  # Safety overhead
-        stale_timeout=300,
-        timeout=30,
-    ),
-    "consumer": {
-        "workers": env.HUEY_WORKERS,
-        "worker_type": "thread",
-        "initial_delay": 0.1,  # Smallest polling interval, same as -d.
-        "backoff": 1.15,  # Exponential backoff using this rate, -b.
-        "max_delay": 10.0,  # Max possible polling interval, -m.
-        "scheduler_interval": 1,  # Check schedule every second, -s.
-        "periodic": True,  # Enable crontab feature.
-        "check_worker_health": True,  # Enable worker health checks.
-        "health_check_interval": 1,  # Check worker health every second.
-    },
-}
-
 
 SIMPLE_JWT = {
     "TOKEN_OBTAIN_SERIALIZER": "identity.serializers.TokenSerializer",

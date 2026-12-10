@@ -2,7 +2,7 @@ import base64
 import binascii
 import os
 from collections.abc import Callable
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import urlparse
 
 from dotenv import load_dotenv
 
@@ -19,22 +19,9 @@ IS_STAGING = __ENV == "STAGING"
 IS_PRODUCTION = __ENV == "PRODUCTION"
 
 
-def _db_url_options(query: str) -> dict[str, str]:
-    if not query:
-        return {}
-    return {key: values[0] for key, values in parse_qs(query).items() if values}
-
-
 DB_URL = os.getenv("DB_URL")
 if not DB_URL:
     raise EnvironmentError("DB_URL is not configured")
-__parsed_db_url = urlparse(DB_URL)
-DB_HOST = __parsed_db_url.hostname
-DB_PORT = __parsed_db_url.port
-DB_USER = __parsed_db_url.username
-DB_PASSWORD = __parsed_db_url.password
-DB_NAME = __parsed_db_url.path.lstrip("/")
-DB_OPTIONS = _db_url_options(__parsed_db_url.query)
 
 # Only needed for data migration
 LEGACY_DB_URL = os.getenv("LEGACY_DB_URL", "")

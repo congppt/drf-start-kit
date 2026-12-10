@@ -219,7 +219,7 @@ class ExampleViewSet(
 
 `ChoiceListModelMixin` swaps in `ChoiceSerializer` when the query string is `?for=options`. `UserViewSet` and `GroupViewSet` include that mixin. The response items are `value`, `label`, and an optional `color`.
 
-For a fixed `TextChoices` enum, keep it next to the model that stores it. `extensions/enums/` holds optional vocabularies such as gender and country. Nothing serves them until an app chooses to.
+For a fixed `TextChoices` enum, keep it next to the model that stores it. `extensions/models/choices/` holds optional vocabularies such as gender and country. Nothing serves them until an app chooses to.
 
 Register enums from the app's `AppConfig.ready` with `shared_kernel.services.register_choices(MyEnum)`. `GET /api/choices/` then returns `{"myEnum": [{"value", "label", "color"}]}`, with labels in the request's language (`BaseChoiceSerializer`). A subset that a form may pick is a business rule and gets its own endpoint.
 
@@ -350,7 +350,7 @@ An app can publish a readiness check by defining `AppConfig.readiness_checks`. `
 
 ## Background tasks
 
-Huey is `SqlHuey` on the same Postgres database as the app, with its own pooled connection. Results are stored. `immediate` is false, so tasks wait for `python manage.py run_huey`. Compose runs that command as the `worker` service. Worker threads default to `HUEY_WORKERS` (6).
+`extensions.config.build_database_config` and `build_huey_config` both take `DB_URL` (shared URL parsing lives in `extensions.config.utils.db_url`): Postgres uses Django's psycopg pool and Huey's `PostgresHuey` on the same DSN; SQLite and MySQL pick the matching Django backend and Huey storage (`SqliteHuey` or `SqlHuey`). Results are stored. `immediate` is false, so tasks wait for `python manage.py run_huey`. Compose runs that command as the `worker` service. Worker threads default to `HUEY_WORKERS` (6).
 
 Huey imports each installed app's `tasks` module. These tasks are imported and registered:
 

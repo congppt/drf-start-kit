@@ -1,0 +1,1 @@
+"""Internal helpers for :mod:`extensions.config` (not part of the public API)."""
