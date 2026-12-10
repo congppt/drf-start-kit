@@ -47,12 +47,13 @@ from django.db.models import (
 )
 
 from ..choice import TextChoiceField
-from ..prefix_auto import (
+from ..sequence import (
     BigSequenceField,
     PrefixedSequenceField,
     SequenceField,
     SmallSequenceField,
 )
+from .hierachy import HierarchyMixin
 
 __all__ = [
     "CASCADE",
@@ -81,6 +82,7 @@ __all__ = [
     "ForeignKey",
     "GeneratedField",
     "GenericIPAddressField",
+    "HierarchyMixin",
     "ImageField",
     "IntegerField",
     "IntegerChoices",
