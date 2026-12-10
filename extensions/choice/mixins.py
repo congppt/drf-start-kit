@@ -43,10 +43,14 @@ class ChoiceListModelMixin:
         return self.request.query_params.get("for") == "options" and self.request.method == "GET"
 
     def get_permissions(self):
-        """Ensure ``ChoiceModelPermissions`` is in the permission_classes list."""
+        """Ensure ``ChoiceModelPermissions`` is present for ``GET ?for=options``."""
         from .. import permissions
 
-        if permissions.ChoiceModelPermissions not in (self.permission_classes or []):
+        if getattr(self, "swagger_fake_view", False):
+            return super().get_permissions()
+        if self._is_choices_read_request() and permissions.ChoiceModelPermissions not in (
+            self.permission_classes or []
+        ):
             raise ImproperlyConfigured(
                 "ChoiceModelPermissions must be in the permission_classes list when using ChoiceListModelMixin"
             )

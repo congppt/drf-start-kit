@@ -1,8 +1,8 @@
-from django.db.models import Q
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
+from django.db.models import Q
 from extensions import filters, mixins, pagination, permissions, throttling
 from identity.models import Group, Permission
 from shared_kernel.mixins import CreateAuditableModelMixin, UpdateAuditableModelMixin
@@ -27,7 +27,7 @@ class UserViewSet(
 ):
     queryset = User.objects.select_related("avatar").prefetch_related("groups").all()
     serializer_class = serializers.UserSerializer
-    permission_classes = [permissions.DjangoModelPermissions]
+    permission_classes = [permissions.DjangoModelPermissions, permissions.ChoiceModelPermissions]
     filterset_class = UserFilter
     pagination_class = pagination.limit_offset_class(maximum_limit=200)
     search_fields = ["username", "email", "first_name", "last_name"]

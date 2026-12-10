@@ -9,7 +9,11 @@ from .permission import PermissionViewSet
 
 class GroupViewSet(mixins.ChoiceListModelMixin, viewsets.ModelViewSet):
     queryset = models.Group.objects.all()
-    permission_classes = [permissions.DjangoModelPermissions, permissions.permissions_class("auth.view_group")]
+    permission_classes = [
+        permissions.DjangoModelPermissions,
+        permissions.permissions_class("auth.view_group"),
+        permissions.ChoiceModelPermissions,
+    ]
     serializer_class = serializers.GroupSerializer
     search_fields = ["name"]
 
