@@ -35,6 +35,16 @@ class BatchRelationWriteTests(SimpleTestCase):
             qs.filter.assert_not_called()
         self.assertIs(result, obj)
 
+
+    def test_pk_primed_cache_skips_get(self):
+        uid = uuid.uuid4()
+        obj = type("Row", (), {"pk": uid})()
+        self.pk_field._cache[uid] = obj
+        with patch.object(self.pk_field, "get_queryset") as get_qs:
+            result = self.pk_field.to_internal_value(uid)
+            get_qs.assert_not_called()
+        self.assertIs(result, obj)
+
     def test_pk_missing_uses_pk_value_message(self):
         with patch.object(self.pk_field, "get_queryset") as get_qs:
             get_qs.return_value.get.side_effect = ObjectDoesNotExist()

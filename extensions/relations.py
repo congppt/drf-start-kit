@@ -76,6 +76,25 @@ class BatchRelatedMixin:
         if keys:
             self._fetch(keys)
 
+    def to_internal_value(self, data):
+        """Use prime / batch _cache when present; otherwise DRF get()."""
+        try:
+            key = self._coerce_batch_key(data)
+        except _LookupCoercionError as exc:
+            self.fail(exc.code, **exc.params)
+        if key in self._cache:
+            obj = self._cache[key]
+            if obj is None:
+                self._fail_missing_batch([key], {key: data})
+            if obj is self._AMBIGUOUS:
+                self.fail(
+                    "multiple_matches",
+                    slug_name=self.lookup_field,
+                    value=smart_str(data),
+                )
+            return obj
+        return super().to_internal_value(data)
+
     _AMBIGUOUS = object()
 
     def _coerce_batch_key(self, value):
@@ -182,4 +201,4 @@ def prime_related_fields(serializer, rows) -> None:
                 values.append(value)
             elif isinstance(value, list):
                 values.extend(value)
-        relation.prime(values)
+        relation.prime(values)
