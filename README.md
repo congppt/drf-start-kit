@@ -225,7 +225,7 @@ Register enums from the app's `AppConfig.ready` with `shared_kernel.services.reg
 
 `TextChoiceField` stores a `TextChoices` member. Pass the enum class as `choices`, not `Enum.choices`.
 
-`extensions.prefix_auto` provides PostgreSQL-only `PrefixedSequenceField` and AutoField-style sequence columns (`SequenceField`, `BigSequenceField`, `SmallSequenceField` — same `data_types` / `data_types_suffix` mechanism, not locked to PK). Put separators in `prefix` (e.g. `"TC-"`). See `extensions/prefix_auto/__init__.py`.
+`extensions.sequence` provides PostgreSQL-only `PrefixedSequenceField` and AutoField-style sequence columns (`SequenceField`, `BigSequenceField`, `SmallSequenceField` — same `data_types` / `data_types_suffix` mechanism, not locked to PK). Put separators in `prefix` (e.g. `"TC-"`). See `extensions/sequence/__init__.py`.
 
 ## Auditable models
 

@@ -50,7 +50,7 @@ INSTALLED_APPS = [
     "rest_framework_simplejwt",
     "rest_framework_simplejwt.token_blacklist",
     "django_filters",
-    "config.huey.HueyConfig",
+    "huey.contrib.djhuey",
     "drf_spectacular",
     # 'django.contrib.admin', # not available for JWT auth
     # Apps

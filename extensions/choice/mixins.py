@@ -46,8 +46,6 @@ class ChoiceListModelMixin:
         """Ensure ``ChoiceModelPermissions`` is present for ``GET ?for=options``."""
         from .. import permissions
 
-        if getattr(self, "swagger_fake_view", False):
-            return super().get_permissions()
         if self._is_choices_read_request() and permissions.ChoiceModelPermissions not in (
             self.permission_classes or []
         ):

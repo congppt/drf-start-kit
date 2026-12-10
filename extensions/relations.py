@@ -1,46 +1,41 @@
+from collections import defaultdict
 from collections.abc import Iterable, Mapping
+from operator import attrgetter
 
-from drf_spectacular.extensions import OpenApiSerializerFieldExtension
-from rest_framework import relations
+from rest_framework.exceptions import ValidationError
 from rest_framework.relations import MANY_RELATION_KWARGS
+from rest_framework.relations import ManyRelatedField as _ManyRelatedField
+from rest_framework.relations import PrimaryKeyRelatedField as _PrimaryKeyRelatedField
+from rest_framework.relations import SlugRelatedField as _SlugRelatedField
 
-from django.core.exceptions import ImproperlyConfigured
-from django.core.exceptions import ValidationError as DjangoValidationError
-from django.db.models import UniqueConstraint
+from django.utils.encoding import smart_str
 from django.utils.translation import gettext_lazy as _
 
 
-class RelatedField(relations.RelatedField):
-    """Foreign-key lookup by `lookup_field`.
+class _LookupCoercionError(Exception):
+    __slots__ = ("code", "params")
 
-    Concrete field (subclasses DRF's `rest_framework.relations.RelatedField`), intended as a
-    drop-in alternative to `PrimaryKeyRelatedField` / `SlugRelatedField` when you need to
-    resolve many values in one go:
+    def __init__(self, code: str, **params):
+        self.code = code
+        self.params = params
 
-    - `lookup_field`: `"pk"` (default) or a unique column (`"code"`, ...), matched exactly.
-      Non-unique columns raise `ImproperlyConfigured` at declaration time.
-    - `many=True` uses `ManyRelatedField`: the whole list in one `IN` query (instead of DRF's
-      child field per item, each doing `queryset.get()`), preserves order, reports all missing
-      values.
-    - `cached=True` keeps lookups on the field instance so repeat access does not re-query. Call
-      `prime_related_fields` before validating a list payload so each cached field uses one query.
-      The cache lives on the serializer instance (DRF deep-copies fields on each construction).
 
-    For a single non-cached FK there is no benefit over `PrimaryKeyRelatedField` — use DRF's field.
-    """
+class BatchRelatedMixin:
+    """Batch `filter(__in=…)` writes; lookups are cached on the field for the serializer lifetime."""
 
     default_error_messages = {
-        "does_not_exist": _("Does not exist: {value}."),
-        "invalid": _("Invalid value."),
+        "multiple_matches": _("Multiple objects match {slug_name}={value}."),
     }
 
-    def __init__(self, lookup_field: str = "pk", cached: bool = False, **kwargs):
-        self.lookup_field = lookup_field
-        self.cached = cached
+    def __init__(self, *args, **kwargs):
+        kwargs.pop("cached", None)  # always on; accepted for older call sites only
         self._cache: dict = {}
-        super().__init__(**kwargs)
-        if self.queryset is not None:
-            self._check_unique(self.queryset.model)
+        super().__init__(*args, **kwargs)
+
+    @property
+    def lookup_field(self) -> str:
+        """ORM lookup path for batch ``__in`` (``slug_field`` on slug fields, else ``pk``)."""
+        return getattr(self, "slug_field", "pk")
 
     @classmethod
     def many_init(cls, *args, **kwargs):
@@ -48,88 +43,111 @@ class RelatedField(relations.RelatedField):
         list_kwargs.update({key: value for key, value in kwargs.items() if key in MANY_RELATION_KWARGS})
         return ManyRelatedField(**list_kwargs)
 
-    def _check_unique(self, model):
-        if self.lookup_field == "pk" or model._meta.get_field(self.lookup_field).unique:
-            return
-        for constraint in model._meta.constraints:
-            if (
-                isinstance(constraint, UniqueConstraint)
-                and constraint.condition is None
-                and tuple(constraint.fields) == (self.lookup_field,)
-            ):
-                return
-        raise ImproperlyConfigured(
-            _("%(class_name)s: `%(model_name)s.%(lookup_field)s` is not unique — one value may match multiple rows.")
-            % {
-                "class_name": type(self).__name__,
-                "model_name": model.__name__,
-                "lookup_field": self.lookup_field,
-            }
-        )
-
-    def use_pk_only_optimization(self):
-        # Same as PrimaryKeyRelatedField: representation uses pk only, skip fetching related rows.
-        return self.lookup_field == "pk"
-
-    def to_representation(self, value):
-        return getattr(value, self.lookup_field)
-
-    def to_internal_value(self, data):
-        return self.lookup_many([data])[0]
-
     def lookup_many(self, data: list) -> list:
-        """Map input values to model instances in order; fail with every missing value."""
-        try:
-            keys = [self._key(value) for value in data]
-        except ValueError:
-            self.fail("invalid")
+        keys: list = []
+        raw_by_key: dict = {}
+        for value in data:
+            try:
+                key = self._coerce_batch_key(value)
+            except _LookupCoercionError as exc:
+                self.fail(exc.code, **exc.params)
+            keys.append(key)
+            raw_by_key.setdefault(key, value)
         found = self._fetch(keys)
-        absent = [str(value) for value, key in zip(data, keys) if found.get(key) is None]
-        if absent:
-            self.fail("does_not_exist", value=", ".join(dict.fromkeys(absent)))
+        absent_keys = [key for key in keys if found.get(key) is None]
+        if absent_keys:
+            self._fail_missing_batch(absent_keys, raw_by_key)
+        ambiguous = [key for key in keys if found.get(key) is self._AMBIGUOUS]
+        if ambiguous:
+            self.fail(
+                "multiple_matches",
+                slug_name=self.lookup_field,
+                value=smart_str(raw_by_key[ambiguous[0]]),
+            )
         return [found[key] for key in keys]
 
     def prime(self, values: Iterable):
-        """Preload a batch into the cache (skip wrong types — validation reports those later)."""
         keys = []
         for value in values:
             try:
-                keys.append(self._key(value))
-            except ValueError:
+                keys.append(self._coerce_batch_key(value))
+            except _LookupCoercionError:
                 continue
-        self._fetch(keys)
+        if keys:
+            self._fetch(keys)
 
-    def _key(self, value):
-        """Convert inbound value to a lookup key; raise `ValueError` on wrong type."""
-        if isinstance(value, bool) or not isinstance(value, (str, int)):
-            raise ValueError
-        model = self.get_queryset().model
-        model_field = model._meta.pk if self.lookup_field == "pk" else model._meta.get_field(self.lookup_field)
-        try:
-            return model_field.to_python(value)
-        except DjangoValidationError as exc:
-            raise ValueError from exc
+    _AMBIGUOUS = object()
+
+    def _coerce_batch_key(self, value):
+        raise NotImplementedError
+
+    def _instance_key(self, obj):
+        if hasattr(self, "slug_field"):
+            slug = self.slug_field
+            if "__" in slug:
+                slug = slug.replace("__", ".")
+            return attrgetter(slug)(obj)
+        return obj.pk
+
+    def _fail_missing_batch(self, absent_keys: list, raw_by_key: dict) -> None:
+        if hasattr(self, "slug_field"):
+            if len(absent_keys) == 1:
+                key = absent_keys[0]
+                self.fail(
+                    "does_not_exist",
+                    slug_name=self.slug_field,
+                    value=smart_str(raw_by_key[key]),
+                )
+            joined = ", ".join(dict.fromkeys(smart_str(raw_by_key[key]) for key in absent_keys))
+            self.fail("does_not_exist", slug_name=self.slug_field, value=joined)
+            return
+        if len(absent_keys) == 1:
+            self.fail("does_not_exist", pk_value=raw_by_key[absent_keys[0]])
+        joined = ", ".join(dict.fromkeys(str(raw_by_key[key]) for key in absent_keys))
+        self.fail("does_not_exist", pk_value=joined)
 
     def _fetch(self, keys: Iterable) -> dict:
-        """Map keys to instances (`None` if missing); query only keys not already known."""
-        cache = self._cache if self.cached else {}
+        cache = self._cache
         missing = list(dict.fromkeys(key for key in keys if key not in cache))
         if missing:
-            found = {
-                self._key(getattr(obj, self.lookup_field)): obj
-                for obj in self.get_queryset().filter(**{f"{self.lookup_field}__in": missing})
-            }
+            by_key: dict[object, list] = defaultdict(list)
+            lookup = f"{self.lookup_field}__in"
+            for obj in self.get_queryset().filter(**{lookup: missing}):
+                by_key[self._instance_key(obj)].append(obj)
             for key in missing:
-                cache[key] = found.get(key)
+                matches = by_key.get(key, [])
+                if len(matches) > 1:
+                    cache[key] = self._AMBIGUOUS
+                else:
+                    cache[key] = matches[0] if matches else None
         return cache
 
 
-class ManyRelatedField(relations.ManyRelatedField):
-    """Companion for `RelatedField(many=True)`: resolve the full list in one query.
+class PrimaryKeyRelatedField(BatchRelatedMixin, _PrimaryKeyRelatedField):
+    """Batched `many=True` / `prime_related_fields`; scalar write/read matches DRF."""
 
-    DRF's per-item loop is replaced for writes; representation, form data, `allow_empty`, and
-    array schema behaviour stay DRF's.
-    """
+    def _coerce_batch_key(self, value):
+        if self.pk_field is not None:
+            try:
+                return self.pk_field.to_internal_value(value)
+            except (ValidationError, TypeError, ValueError):
+                self.fail("incorrect_type", data_type=type(value).__name__)
+        if isinstance(value, bool):
+            raise _LookupCoercionError("incorrect_type", data_type=type(value).__name__)
+        return value
+
+
+class SlugRelatedField(BatchRelatedMixin, _SlugRelatedField):
+    """Batched `many=True` / `prime_related_fields`; scalar write/read matches DRF."""
+
+    def _coerce_batch_key(self, value):
+        if isinstance(value, bool):
+            raise _LookupCoercionError("invalid")
+        return value
+
+
+class ManyRelatedField(_ManyRelatedField):
+    """`BatchRelatedMixin` companion: one `lookup_many` per list on write."""
 
     def to_internal_value(self, data):
         if isinstance(data, (str, Mapping)) or not hasattr(data, "__iter__"):
@@ -140,26 +158,20 @@ class ManyRelatedField(relations.ManyRelatedField):
         return self.child_relation.lookup_many(data)
 
 
-class RelatedFieldSchema(OpenApiSerializerFieldExtension):
-    """OpenAPI schema as string (`many=True` is wrapped as an array by drf-spectacular)."""
-
-    target_class = RelatedField
-
-    def map_serializer_field(self, auto_schema, direction):
-        return {"type": "string"}
+_BATCH_FIELD_TYPES = (PrimaryKeyRelatedField, SlugRelatedField)
 
 
 def prime_related_fields(serializer, rows) -> None:
-    """Preload all rows for every `RelatedField(cached=True)` on `serializer`.
+    """Preload all rows for every batched relation field on `serializer``.
 
-    One query per field, regardless of row count.
+    Call before validating a list payload when not relying on per-row cache alone.
     """
     if not isinstance(rows, list):
         return
     for name, field in serializer.fields.items():
         many = isinstance(field, ManyRelatedField)
         relation = field.child_relation if many else field
-        if field.read_only or not isinstance(relation, RelatedField) or not relation.cached:
+        if field.read_only or not isinstance(relation, _BATCH_FIELD_TYPES):
             continue
         values = []
         for row in rows:
@@ -170,4 +182,4 @@ def prime_related_fields(serializer, rows) -> None:
                 values.append(value)
             elif isinstance(value, list):
                 values.extend(value)
-        relation.prime(values)
+        relation.prime(values)
