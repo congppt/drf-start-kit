@@ -90,7 +90,7 @@ class PrefixedSequenceField(models.GeneratedField):
                         checks.Error(
                             f"{self.model._meta.label} has no primary key for sequence_field='pk'.",
                             obj=self,
-                            id="prefix_auto.E002",
+                            id="sequence.E002",
                         )
                     ]
             else:
@@ -101,7 +101,7 @@ class PrefixedSequenceField(models.GeneratedField):
                     f"sequence_field '{self.sequence_field}' does not exist on model "
                     f"'{self.model._meta.label}'.",
                     obj=self,
-                    id="prefix_auto.E002",
+                    id="sequence.E002",
                 )
             ]
         if isinstance(source, _AUTO_FIELD_TYPES) or isinstance(source, SequenceFieldMixin):
@@ -111,7 +111,7 @@ class PrefixedSequenceField(models.GeneratedField):
                 f"sequence_field '{self.sequence_field}' must be an AutoField family field "
                 f"or a Sequence*Field (got {source.__class__.__name__}).",
                 obj=self,
-                id="prefix_auto.E003",
+                id="sequence.E003",
             )
         ]
 

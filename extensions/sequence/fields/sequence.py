@@ -44,7 +44,7 @@ class SequenceFieldMixin:
                     checks.Error(
                         f"{connection.display_name} does not support {type(self).__name__}.",
                         obj=self,
-                        id="prefix_auto.E001",
+                        id="sequence.E001",
                     )
                 )
         return errors

@@ -3,7 +3,7 @@ Prefixed numeric codes stored and generated in PostgreSQL.
 
 App code only needs the field classes::
 
-    from extensions.prefix_auto import (
+    from extensions.sequence import (
         BigSequenceField,
         PrefixedSequenceField,
         SequenceField,
