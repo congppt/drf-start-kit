@@ -30,9 +30,9 @@ def bulk_insert_serializer(*bulk_validators: BulkValidateFn) -> type[ListSeriali
     """
     validators = bulk_validators
     if validators:
-        suffix = "_".join(getattr(fn, "__name__", "Custom") for fn in validators)
+        prefix = "_".join(getattr(fn, "__name__", "Custom") for fn in validators)
     else:
-        suffix = "NoValidate"
+        prefix = "NoValidate"
 
     class BulkInsertListSerializer(ListSerializer):
         def to_internal_value(self, data):
@@ -49,7 +49,7 @@ def bulk_insert_serializer(*bulk_validators: BulkValidateFn) -> type[ListSeriali
             model = child.Meta.model
             return model._default_manager.bulk_create([model(**attrs) for attrs in validated_data])
 
-    BulkInsertListSerializer.__name__ = f"BulkInsertList_{suffix}"
+    BulkInsertListSerializer.__name__ = f"{prefix}BulkInsertList"
     BulkInsertListSerializer.__qualname__ = (
         f"bulk_insert_serializer.<locals>.{BulkInsertListSerializer.__name__}"
     )
