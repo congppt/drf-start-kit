@@ -1,5 +1,4 @@
 bcrypt==5.1.0
-django==6.1.4
 django-cors-headers==4.9.0
 django-filter==26.2
 djangorestframework==3.18.3

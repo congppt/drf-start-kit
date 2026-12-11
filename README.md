@@ -402,12 +402,12 @@ The Docker image runs `compilemessages`. On Windows, install gettext with `winge
 
 ## Ruff
 
-`pyproject.toml` selects Ruff rule `I` (isort) and formats with double quotes, line length 120. First-party packages include `attachment`, `extensions`, `notification`, and `env`.
+`pyproject.toml` selects Ruff rule `I` (isort) and formats with double quotes, line length 120. First-party packages are listed under `[tool.ruff.lint.isort].known-first-party` (including `env`).
 
 ```bash
-pip install ruff
-ruff check --fix .
-ruff format .
+uvx --from ruff==0.14.3 ruff check --fix .
+uvx --from ruff==0.14.3 ruff format .
 ```
 
-Format on save in Cursor: set the Ruff extension as the Python formatter, enable format on save, and set `source.organizeImports` to `explicit`.
+
+Format on save in VSCode-based IDE: set the Ruff extension as the Python formatter, enable format on save, and set `source.organizeImports` to `explicit`.
