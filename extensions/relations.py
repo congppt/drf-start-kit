@@ -180,21 +180,23 @@ class ManyRelatedField(_ManyRelatedField):
 _BATCH_FIELD_TYPES = (PrimaryKeyRelatedField, SlugRelatedField)
 
 
-def prime_related_fields(serializer, rows) -> None:
-    """Preload all rows for every batched relation field on `serializer``.
+def prime_related_fields(serializer, items) -> None:
+    """Preload all items for every batched relation field on `serializer`.
 
-    Call before validating a list payload when not relying on per-row cache alone.
+    Call before validating a list payload when not relying on per-item cache alone.
     """
-    if not isinstance(rows, list):
+    if not isinstance(items, list):
         return
-    for name, field in serializer.fields.items():
+    writable_fields = list(serializer._writable_fields)
+    for field in writable_fields:
         many = isinstance(field, ManyRelatedField)
         relation = field.child_relation if many else field
-        if field.read_only or not isinstance(relation, _BATCH_FIELD_TYPES):
+        if not isinstance(relation, _BATCH_FIELD_TYPES):
             continue
+        name = field.field_name
         values = []
-        for row in rows:
-            value = row.get(name) if isinstance(row, Mapping) else None
+        for item in items:
+            value = item.get(name) if isinstance(item, Mapping) else None
             if value is None:
                 continue
             if not many:

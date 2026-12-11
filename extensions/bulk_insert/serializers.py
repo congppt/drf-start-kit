@@ -3,7 +3,7 @@ from __future__ import annotations
 from extensions.relations import prime_related_fields
 from extensions.serializers import ListSerializer, ModelSerializer
 
-from .validators import BulkValidateFn, run_bulk_validate
+from .helpers import BulkValidateFn, run_bulk_validate
 
 
 def bulk_insert_serializer(*bulk_validators: BulkValidateFn) -> type[ListSerializer]:
@@ -13,20 +13,20 @@ def bulk_insert_serializer(*bulk_validators: BulkValidateFn) -> type[ListSeriali
             class Meta:
                 model = Node
                 list_serializer_class = bulk_insert_serializer(
-                    validate_duplicate_writable_pks,
+                    validate_duplicate_uniques,
                     validate_hierarchy_batch,
                 )
 
         NodeCreateSerializer(data=[...], many=True)
 
     On list write: **prime** relation fields, run ``bulk_validators``, then
-    per-row validation. For hierarchy batches the caller should run
-    :func:`~extensions.bulk_insert.create.prepare_hierarchy_bulk_rows` on the
+    per-item validation. For hierarchy batches the caller should run
+    :func:`~extensions.bulk_insert.create.prepare_hierarchy_bulk_items` on the
     raw list first so in-batch ``parent`` temps are not primed as FKs.
 
     ``create`` is ``QuerySet.bulk_create`` for ``ModelSerializer`` children; the
     caller must prepare ``validated_data`` (strip request-only fields, resolve
-    hierarchy parents, etc.). Non-model children fall back to DRF's per-row create.
+    hierarchy parents, etc.). Non-model children fall back to DRF's per-item create.
     """
     validators = bulk_validators
     if validators:

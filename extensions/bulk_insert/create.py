@@ -4,7 +4,7 @@ from collections import deque
 from collections.abc import Callable, Mapping, MutableMapping
 from typing import Any
 
-from .validators import (
+from .helpers import (
     DEFAULT_PARENT_FIELD,
     DEFAULT_PARENT_TEMP_FIELD,
     DEFAULT_TEMP_CODE_FIELD,
@@ -12,40 +12,40 @@ from .validators import (
 )
 
 
-def prepare_hierarchy_bulk_rows(
-    rows: list,
+def prepare_hierarchy_bulk_items(
+    items: list,
     *,
     temp_code_field: str = DEFAULT_TEMP_CODE_FIELD,
     parent_field: str = DEFAULT_PARENT_FIELD,
     stash_field: str = DEFAULT_PARENT_TEMP_FIELD,
 ) -> None:
-    """Mutate raw request rows so in-batch ``parent`` refs survive FK validation.
+    """Mutate raw request items so in-batch ``parent`` refs survive FK validation.
 
-    If ``parent`` equals another row's ``temp_code``, move it to ``stash_field`` and
+    If ``parent`` equals another item's ``temp_code``, move it to ``stash_field`` and
     clear ``parent`` (external PK/code parents are left unchanged).
     """
     batch_codes: set[str] = set()
-    for row in rows:
-        if not isinstance(row, Mapping):
+    for item in items:
+        if not isinstance(item, Mapping):
             continue
-        raw = row.get(temp_code_field)
+        raw = item.get(temp_code_field)
         if raw is None or raw == "":
             continue
         batch_codes.add(normalize_bulk_key(raw))
 
-    for row in rows:
-        if not isinstance(row, MutableMapping):
+    for item in items:
+        if not isinstance(item, MutableMapping):
             continue
-        parent_raw = row.get(parent_field)
+        parent_raw = item.get(parent_field)
         if parent_raw is None or parent_raw == "":
-            row.pop(stash_field, None)
+            item.pop(stash_field, None)
             continue
         parent_key = normalize_bulk_key(parent_raw)
         if parent_key in batch_codes:
-            row[stash_field] = parent_key
-            row[parent_field] = None
+            item[stash_field] = parent_key
+            item[parent_field] = None
         else:
-            row.pop(stash_field, None)
+            item.pop(stash_field, None)
 
 
 def hierarchy_batch_parent_map(
@@ -124,11 +124,11 @@ def create_hierarchy_batch(
     parent_field: str = DEFAULT_PARENT_FIELD,
     stash_field: str = DEFAULT_PARENT_TEMP_FIELD,
 ) -> list[Any]:
-    """Create hierarchy rows parent-first; return instances in **input** order.
+    """Create hierarchy items parent-first; return instances in **input** order.
 
     Each attrs dict must include ``temp_code``. In-batch parents come from
-    ``stash_field`` (after :func:`prepare_hierarchy_bulk_rows`) or from a raw
-    ``parent`` value that matches another row's ``temp_code``. External
+    ``stash_field`` (after :func:`prepare_hierarchy_bulk_items`) or from a raw
+    ``parent`` value that matches another item's ``temp_code``. External
     ``parent`` values should already be model instances (or ``None``).
 
     ``create_one`` is typically ``list_serializer.child.create``.

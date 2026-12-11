@@ -57,6 +57,7 @@ DRF_MESSAGE_OVERRIDES = (
     _("Object with {slug_name}={value} does not exist."),
     _("Invalid value."),
     _("Invalid data. Expected a dictionary, but got {datatype}."),
+    _("This field is required."),
     _("This field must be unique."),
     _("The fields {field_names} must make a unique set."),
     _("Surrogate characters are not allowed: U+{code_point:X}."),

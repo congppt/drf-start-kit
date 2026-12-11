@@ -1,6 +1,7 @@
 """
-Project-level translation overrides for framework and plugin messages.
+Project-level translation msgids for framework, plugin, and package messages.
 
-These modules intentionally keep third-party msgids in the project catalog so
-we can provide translations without patching installed packages.
+Third-party modules keep upstream msgids in the project catalog so
+``makemessages`` can extract them without patching installed packages.
+Package modules (e.g. ``bulk_insert``) list custom API msgids the same way.
 """

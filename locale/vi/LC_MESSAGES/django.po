@@ -1327,3 +1327,46 @@ msgstr "Tất cả"
 #: .\utils\excel.py:581
 msgid "ExcelWorkbookConfig must contain at least one sheet."
 msgstr "ExcelWorkbookConfig phải có ít nhất một sheet."
+
+#: .\i18n\bulk_insert.py:4
+msgid "Duplicate value in batch."
+msgstr "Giá trị bị trùng trong batch."
+
+#: .\i18n\bulk_insert.py:5
+#, python-brace-format
+msgid "The fields {field_names} must form a unique set within the batch."
+msgstr "Các trường {field_names} phải tạo thành một bộ duy nhất trong batch."
+
+#: .\i18n\bulk_insert.py:6
+msgid "Duplicate temp_code in batch."
+msgstr "temp_code bị trùng trong batch."
+
+#: .\i18n\bulk_insert.py:7
+msgid "temp_code must not use the model PrefixedSequenceField prefix."
+msgstr "temp_code không được dùng prefix của PrefixedSequenceField trên model."
+
+#: .\i18n\bulk_insert.py:8
+msgid "A node cannot be its own parent."
+msgstr "Một nút không thể là cha của chính nó."
+
+#: .\i18n\bulk_insert.py:9
+msgid "Parent chain forms a cycle within the batch."
+msgstr "Chuỗi cha tạo thành vòng lặp trong batch."
+
+#: .\i18n\drf.py:60
+msgid "This field is required."
+msgstr "Trường này là bắt buộc."
+
+#: .\i18n\drf.py:61
+msgid "This field must be unique."
+msgstr "Trường này phải là duy nhất."
+
+#: .\i18n\drf.py:62
+#, python-brace-format
+msgid "The fields {field_names} must make a unique set."
+msgstr "Các trường {field_names} phải tạo thành một bộ duy nhất."
+
+#: .\i18n\drf.py:55
+#, python-brace-format
+msgid "Invalid pk \"{pk_value}\" - object does not exist."
+msgstr "pk \"{pk_value}\" không hợp lệ - đối tượng không tồn tại."
