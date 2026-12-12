@@ -16,7 +16,11 @@ if not env.IS_PRODUCTION:
     urlpatterns.extend(
         [
             path("schema/", SpectacularAPIView.as_view(), name="schema"),
-            path("schema/swagger/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
-            path("", RedirectView.as_view(url="schema/swagger/", permanent=False)),
+            path(
+                "schema/swagger/",
+                SpectacularSwaggerView.as_view(url_name="schema"),
+                name="swagger-ui",
+            ),
+            path("", RedirectView.as_view(url="schema/swagger/"), name="api-root-redirect"),
         ]
     )

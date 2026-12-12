@@ -1,8 +1,8 @@
-import json
 from contextlib import suppress
 from datetime import date, datetime
 from pathlib import Path
 
+import orjson
 from django.utils import timezone
 from huey import crontab
 from huey.contrib import djhuey
@@ -35,14 +35,14 @@ def _file_date(path: Path) -> date | None:
 def _load_sync_state() -> dict:
     if not SYNC_STATE_FILE.is_file():
         return {}
-    with suppress(OSError, json.JSONDecodeError):
-        return json.loads(SYNC_STATE_FILE.read_text(encoding="utf-8"))
+    with suppress(OSError, orjson.JSONDecodeError):
+        return orjson.loads(SYNC_STATE_FILE.read_bytes())
     return {}
 
 
 def _save_sync_state(*, file_name: str, offset: int) -> None:
     LOG_PATH.mkdir(parents=True, exist_ok=True)
-    SYNC_STATE_FILE.write_text(json.dumps({"file": file_name, "offset": offset}), encoding="utf-8")
+    SYNC_STATE_FILE.write_bytes(orjson.dumps({"file": file_name, "offset": offset}))
 
 
 def _resolve_sync_target(state: dict) -> tuple[Path, int]:
@@ -104,8 +104,8 @@ def _read_log_entries(path: Path, start_offset: int) -> tuple[list[models.LogEnt
             line_text = line.decode("utf-8").strip()
             if not line_text:
                 continue
-            with suppress(json.JSONDecodeError):
-                log_entry = _log_line_to_entry(json.loads(line_text))
+            with suppress(orjson.JSONDecodeError):
+                log_entry = _log_line_to_entry(orjson.loads(line_text))
                 if log_entry is not None:
                     entries.append(log_entry)
     return entries, offset

@@ -379,7 +379,7 @@ The SQLite file is gitignored. Avoid a foreign key from `LogEntry` to a Postgres
 
 ### Logging
 
-`utils.log` configures Loguru. Request logs are written by `extensions.middlewares.LoggingMiddleware` to `logs/{date}.api.json`. General logs go to `logs/{date}.json`. The journal sync task copies completed lines into `LogEntry`. `GET /api/logs/` requires `from_date` and `to_date` and `IsAdminUser`.
+`utils.log` configures Loguru. Request logs are written by `extensions.middlewares.log.LoggingMiddleware` to `logs/{date}.api.json`. View classes in `_WHITELIST_VIEW_CLASSES` (`RedirectView`, Spectacular schema/swagger) are excluded automatically. Whitelist FBVs with `@log.whitelist` (`from extensions.middlewares import log`), or set `request_log = False` on a ViewSet/APIView that already declares the attribute. `@action(..., request_log=False)` needs the class to declare `request_log` first. Correlation headers (`Idempotency-Key`, `X-Correlation-ID`, `traceparent`) are stored under `headers`. Sensitive keys in body and query params are censored. General logs go to `logs/{date}.json`. The journal sync task copies completed lines into `LogEntry`. `GET /api/logs/` requires `from_date` and `to_date` and `IsAdminUser`.
 
 `sys.tracebacklimit` is set to 1 when `utils.log` is imported. Python then keeps only the innermost frame of every traceback in the process, including Django and Huey.
 
