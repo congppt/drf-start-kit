@@ -15,7 +15,6 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.permissions import SAFE_METHODS
 from rest_framework_simplejwt.tokens import AccessToken
 
-from extensions.constants import MISSING
 from extensions import viewsets
 from utils.log import LOG_DIR, LOG_OPTS, LogLevel, logger
 
@@ -105,6 +104,29 @@ class LoggingMiddleware:
         if iscoroutinefunction(self.get_response):
             markcoroutinefunction(self)
 
+    async def __call__(self, request):
+        if self._is_whitelisted(request):
+            return await self.get_response(request)
+
+        start = time.perf_counter()
+        extra = self._extract_client_info(request)
+        response = await self.get_response(request)
+        extra["duration"] = time.perf_counter() - start
+        extra["status_code"] = response.status_code
+        extra["username"] = self._extract_username(request)
+        response.headers["X-Request-ID"] = extra["id"]
+        logger.info("", **extra)
+        return response
+
+    def process_exception(self, request, exception):
+        # Registered by Django via hasattr() in load_middleware; runs for view/render errors.
+        if self._is_whitelisted(request):
+            return None
+        extra = self._extract_client_info(request)
+        extra["username"] = self._extract_username(request)
+        logger.opt(exception=exception).exception(str(exception), **extra)
+        return None
+
     def _is_whitelisted(self, request) -> bool:
         try:
             match = resolve(request.path_info)
@@ -116,39 +138,7 @@ class LoggingMiddleware:
         if isinstance(view_class, type) and issubclass(view_class, _WHITELIST_VIEW_CLASSES):
             return True
 
-        raw = viewsets.get_view_attr(view, "request_log")
-        if raw is MISSING:
-            return False
-        return not bool(raw)
-
-    def _extract_headers(self, request) -> dict[str, str]:
-        headers = request.headers
-        return {name: value for name in _CORRELATION_HEADERS if (value := headers.get(name))}
-
-    def _extract_ip(self, request) -> str | None:
-        ip_addresses = request.headers.get("x-forwarded-for")
-        if ip_addresses:
-            return ip_addresses.split(",")[0].strip()
-        return request.META.get("REMOTE_ADDR")
-
-    def _extract_username(self, request) -> str | None:
-        username = None
-        with contextlib.suppress(Exception):
-            username = request.user.username
-        if not username and (auth_header := request.headers.get("authorization")):
-            __, raw_token = auth_header.split(" ")
-            with contextlib.suppress(Exception):
-                token = AccessToken(raw_token)
-                username = token[settings.SIMPLE_JWT["USERNAME_CLAIM"]]
-        return username
-
-    def _extract_request_id(self, request) -> str:
-        request_id = getattr(request, "request_id", None)
-        if request_id:
-            return request_id
-        request_id = request.headers.get("x-request-id") or str(uuid.uuid4())
-        request.request_id = request_id
-        return request_id
+        return not viewsets.get_view_attr(view, "request_log", True)
 
     def _extract_client_info(self, request) -> dict[str, Any]:
         extra = {
@@ -185,25 +175,31 @@ class LoggingMiddleware:
             extra["body"] = _censor(parsed_body)
         return extra
 
-    async def __call__(self, request):
-        if self._is_whitelisted(request):
-            return await self.get_response(request)
+    def _extract_request_id(self, request) -> str:
+        request_id = getattr(request, "request_id", None)
+        if request_id:
+            return request_id
+        request_id = request.headers.get("x-request-id") or str(uuid.uuid4())
+        request.request_id = request_id
+        return request_id
 
-        start = time.perf_counter()
-        extra = self._extract_client_info(request)
-        response = await self.get_response(request)
-        extra["duration"] = time.perf_counter() - start
-        extra["status_code"] = response.status_code
-        extra["username"] = self._extract_username(request)
-        response.headers["X-Request-ID"] = extra["id"]
-        logger.info("", **extra)
-        return response
+    def _extract_ip(self, request) -> str | None:
+        ip_addresses = request.headers.get("x-forwarded-for")
+        if ip_addresses:
+            return ip_addresses.split(",")[0].strip()
+        return request.META.get("REMOTE_ADDR")
 
-    def process_exception(self, request, exception):
-        # Registered by Django via hasattr() in load_middleware; runs for view/render errors.
-        if self._is_whitelisted(request):
-            return None
-        extra = self._extract_client_info(request)
-        extra["username"] = self._extract_username(request)
-        logger.opt(exception=exception).exception(str(exception), **extra)
-        return None
+    def _extract_headers(self, request) -> dict[str, str]:
+        headers = request.headers
+        return {name: value for name in _CORRELATION_HEADERS if (value := headers.get(name))}
+
+    def _extract_username(self, request) -> str | None:
+        username = None
+        with contextlib.suppress(Exception):
+            username = request.user.username
+        if not username and (auth_header := request.headers.get("authorization")):
+            __, raw_token = auth_header.split(" ")
+            with contextlib.suppress(Exception):
+                token = AccessToken(raw_token)
+                username = token[settings.SIMPLE_JWT["USERNAME_CLAIM"]]
+        return username
