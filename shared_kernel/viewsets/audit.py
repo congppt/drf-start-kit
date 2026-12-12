@@ -1,4 +1,4 @@
-from rest_framework import viewsets
+from extensions import viewsets
 
 from .. import mixins
 

@@ -1,9 +1,9 @@
 from djangorestframework_camel_case.parser import CamelCaseMultiPartParser
-from rest_framework import status, viewsets
+from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
-from extensions import permissions, throttling
+from extensions import permissions, throttling, viewsets
 
 from . import serializers
 

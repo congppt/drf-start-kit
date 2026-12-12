@@ -115,6 +115,9 @@ MIDDLEWARE = [
     "extensions.middlewares.log.LoggingMiddleware",
     "djangorestframework_camel_case.middleware.CamelCaseMiddleWare",
 ]
+# Idempotency needs Redis/Memcached atomic add; LOCAL uses DummyCache.
+if not DEBUG:
+    MIDDLEWARE.append("extensions.middlewares.idempotency.IdempotencyMiddleware")
 # Disable default logging configuration
 LOGGING = {
     "version": 1,

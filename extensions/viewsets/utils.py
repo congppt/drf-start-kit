@@ -7,7 +7,7 @@ from typing import Any
 from extensions.constants import MISSING
 
 
-def get_view_attr(view, name: str) -> Any:
+def get_view_attr(view, name: str, default: Any = MISSING) -> Any:
     """
     Resolve an attribute wired onto a route the DRF way.
 
@@ -24,4 +24,4 @@ def get_view_attr(view, name: str) -> Any:
 
     if hasattr(view, name):
         return getattr(view, name)
-    return MISSING
+    return default

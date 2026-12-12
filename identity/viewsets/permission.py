@@ -1,6 +1,4 @@
-from rest_framework import viewsets
-
-from extensions import mixins, permissions
+from extensions import mixins, permissions, viewsets
 
 from .. import models, serializers
 

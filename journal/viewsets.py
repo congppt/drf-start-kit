@@ -1,6 +1,4 @@
-from rest_framework import viewsets
-
-from extensions import filters, permissions
+from extensions import filters, permissions, viewsets
 
 from . import models, serializers
 

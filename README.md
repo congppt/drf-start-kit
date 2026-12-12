@@ -149,11 +149,11 @@ attachment/         FileAsset, presigned upload, MinIO cleanup
 journal/            LogEntry, log API, file-to-SQLite sync, DB router. Optional, off by default
 notification/       In-app notifications. Mounted at `/api/notifications/`
 shared_kernel/      Audit model, audit serializers, health probes
-extensions/         Filters, pagination, permissions, validators, DRF mixins
+extensions/         Filters, pagination, permissions, validators, cache helpers, DRF mixins
 integrations/       MinIO client and templated email
 i18n/               Translation msgid overrides for DRF and SimpleJWT
 locale/             Django catalogs. Commit .po files. .mo files are compiled
-utils/              Loguru setup, cache helpers, Excel export, value parsers
+utils/              Loguru setup, Excel export, value parsers
 env.py              Environment parsing
 ```
 
@@ -340,13 +340,18 @@ An app can publish a readiness check by defining `AppConfig.readiness_checks`. `
 
 ## Cache
 
-`utils.cache` wraps Django's cache:
+`extensions.cache` re-exports Django's ``cache`` and adds memo helpers:
 
-- `@cached(base_key, ttl, vary_on_args=True)` stores a function result
-- `bump_cache_version(base_key)` invalidates every variant of that key
-- Keys bind positional and keyword arguments before hashing
+- ``cache`` — Django default backend (``get`` / ``set`` / ``add`` / ``delete``)
+- ``@memoize(base_key, ttl, vary_on_args=True)`` — store a function result
+- ``bump_memo_version`` / ``clear_memo`` — invalidate every variant of a base key
+- ``join_key`` / ``hash_digest`` — shared key-building primitives
 
 `LOCAL` uses `DummyCache`. Staging and production use Redis at `REDIS_URL`. Huey does not read Redis.
+
+## Idempotency
+
+Staging and production load `extensions.middlewares.idempotency.IdempotencyMiddleware` (skipped in `LOCAL` because of `DummyCache`). Opt in with `idempotency_ttl = <seconds>` or a per-action map (`{"create": 3600, "update": 600}`) on an APIView / ViewSet. `@action(..., idempotency_ttl=…)` overrides when the class already declares `idempotency_ttl` (DRF `as_view` initkwargs). Endpoints without a matching TTL ignore `Idempotency-Key`. On opted-in `POST`/`PUT`/`PATCH`/`DELETE`, send `Idempotency-Key`; replays return `X-Idempotent-Replayed: true`. Concurrent in-flight duplicates get `409`; same key with a different body gets `422`. Boot fails if the default cache backend is not Redis or Memcached.
 
 ## Background tasks
 
