@@ -53,7 +53,7 @@ from ..sequence import (
     SequenceField,
     SmallSequenceField,
 )
-from .hierachy import HierarchyMixin
+from extensions.hierarchy import HierarchyMixin
 
 __all__ = [
     "CASCADE",

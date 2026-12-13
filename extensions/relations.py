@@ -1,6 +1,7 @@
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
 from operator import attrgetter
+from typing import override
 
 from rest_framework.exceptions import ValidationError
 from rest_framework.relations import MANY_RELATION_KWARGS
@@ -12,7 +13,9 @@ from django.utils.encoding import smart_str
 from django.utils.translation import gettext_lazy as _
 
 
-class _LookupCoercionError(Exception):
+class LookupCoercionError(Exception):
+    """Raised from ``_coerce_batch_key`` so ``prime`` can skip bad values."""
+
     __slots__ = ("code", "params")
 
     def __init__(self, code: str, **params):
@@ -49,7 +52,7 @@ class BatchRelatedMixin:
         for value in data:
             try:
                 key = self._coerce_batch_key(value)
-            except _LookupCoercionError as exc:
+            except LookupCoercionError as exc:
                 self.fail(exc.code, **exc.params)
             keys.append(key)
             raw_by_key.setdefault(key, value)
@@ -71,7 +74,7 @@ class BatchRelatedMixin:
         for value in values:
             try:
                 keys.append(self._coerce_batch_key(value))
-            except _LookupCoercionError:
+            except LookupCoercionError:
                 continue
         if keys:
             self._fetch(keys)
@@ -80,7 +83,7 @@ class BatchRelatedMixin:
         """Use prime / batch _cache when present; otherwise DRF get()."""
         try:
             key = self._coerce_batch_key(data)
-        except _LookupCoercionError as exc:
+        except LookupCoercionError as exc:
             self.fail(exc.code, **exc.params)
         if key in self._cache:
             obj = self._cache[key]
@@ -145,6 +148,7 @@ class BatchRelatedMixin:
 class PrimaryKeyRelatedField(BatchRelatedMixin, _PrimaryKeyRelatedField):
     """Batched `many=True` / `prime_related_fields`; scalar write/read matches DRF."""
 
+    @override
     def _coerce_batch_key(self, value):
         if self.pk_field is not None:
             try:
@@ -152,22 +156,24 @@ class PrimaryKeyRelatedField(BatchRelatedMixin, _PrimaryKeyRelatedField):
             except (ValidationError, TypeError, ValueError):
                 self.fail("incorrect_type", data_type=type(value).__name__)
         if isinstance(value, bool):
-            raise _LookupCoercionError("incorrect_type", data_type=type(value).__name__)
+            raise LookupCoercionError("incorrect_type", data_type=type(value).__name__)
         return value
 
 
 class SlugRelatedField(BatchRelatedMixin, _SlugRelatedField):
     """Batched `many=True` / `prime_related_fields`; scalar write/read matches DRF."""
 
+    @override
     def _coerce_batch_key(self, value):
         if isinstance(value, bool):
-            raise _LookupCoercionError("invalid")
+            raise LookupCoercionError("invalid")
         return value
 
 
 class ManyRelatedField(_ManyRelatedField):
     """`BatchRelatedMixin` companion: one `lookup_many` per list on write."""
 
+    @override
     def to_internal_value(self, data):
         if isinstance(data, (str, Mapping)) or not hasattr(data, "__iter__"):
             self.fail("not_a_list", input_type=type(data).__name__)
@@ -184,6 +190,9 @@ def prime_related_fields(serializer, items) -> None:
     """Preload all items for every batched relation field on `serializer`.
 
     Call before validating a list payload when not relying on per-item cache alone.
+    Fields may implement ``prime_items(items, field_name=...)`` (e.g.
+    :class:`~extensions.hierarchy.fields.HierarchyParentField`) or ``prime(values)``
+    (:class:`BatchRelatedMixin`).
     """
     if not isinstance(items, list):
         return
@@ -191,12 +200,20 @@ def prime_related_fields(serializer, items) -> None:
     for field in writable_fields:
         many = isinstance(field, ManyRelatedField)
         relation = field.child_relation if many else field
+        name = field.field_name
+        prime_items = getattr(relation, "prime_items", None)
+        if callable(prime_items):
+            prime_items(items, field_name=name)
+            continue
         if not isinstance(relation, _BATCH_FIELD_TYPES):
             continue
-        name = field.field_name
         values = []
         for item in items:
-            value = item.get(name) if isinstance(item, Mapping) else None
+            if not isinstance(item, Mapping):
+                raise TypeError(
+                    f"prime_related_fields expects mapping items, got {type(item).__name__}."
+                )
+            value = item.get(name)
             if value is None:
                 continue
             if not many:

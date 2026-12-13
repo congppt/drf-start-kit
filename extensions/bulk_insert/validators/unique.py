@@ -12,6 +12,8 @@ from extensions.serializers import ModelSerializer, Serializer
 from ..helpers import (
     BulkErrorList,
     empty_bulk_errors,
+    flag_non_mapping_item_errors,
+    none_if_blank,
     normalize_bulk_key,
     raise_bulk_errors,
 )
@@ -121,8 +123,9 @@ def _unique_db_error_message(field_names: tuple[str, ...]) -> tuple[str, str]:
 def _item_unique_values(item: object, serializer_fields: tuple[str, ...]) -> tuple[Any, ...] | None:
     """Return raw unique-check values from ``item``, or ``None`` if skipped.
 
-    Skip when ``item`` is not a mapping, any required field is missing, or any
-    value is ``None`` / ``""`` (same null/blank policy as Django unique checks).
+    Skip when ``item`` is not a mapping (caller flags those separately), any
+    required field is missing, or any value is ``None`` after ``none_if_blank``
+    (same null/blank policy as Django unique checks).
 
     The returned tuple is aligned with ``serializer_fields`` and may have length
     > 2 for composite unique constraints.
@@ -134,7 +137,8 @@ def _item_unique_values(item: object, serializer_fields: tuple[str, ...]) -> tup
         if name not in item:
             return None
         raw = item[name]
-        if raw is None or raw == "":
+        raw = none_if_blank(raw)
+        if raw is None:
             return None
         values.append(raw)
     return tuple(values)
@@ -258,6 +262,7 @@ def collect_duplicate_unique_errors(
     model = serializer.Meta.model
 
     errors = empty_bulk_errors(items)
+    flag_non_mapping_item_errors(items, errors)
     for check in _writable_unique_checks(serializer, model):
         # BulkUniqueCheck: serializer_fields, model_fields, optional condition
         _flag_batch_unique_duplicates(check, items, errors)

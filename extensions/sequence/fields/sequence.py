@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import override
+
 from django.core import checks
 from django.db import connections, models, router
 
@@ -64,9 +66,11 @@ class SequenceFieldMixin:
 class SequenceField(SequenceFieldMixin, models.PositiveIntegerField):
     """Integer IDENTITY column (non-PK)."""
 
+    @override
     def get_internal_type(self):
         return "SequenceField"
 
+    @override
     def rel_db_type(self, connection):
         return models.IntegerField().db_type(connection=connection)
 
@@ -74,9 +78,11 @@ class SequenceField(SequenceFieldMixin, models.PositiveIntegerField):
 class BigSequenceField(SequenceFieldMixin, models.PositiveBigIntegerField):
     """Bigint IDENTITY column (non-PK)."""
 
+    @override
     def get_internal_type(self):
         return "BigSequenceField"
 
+    @override
     def rel_db_type(self, connection):
         return models.BigIntegerField().db_type(connection=connection)
 
@@ -84,8 +90,10 @@ class BigSequenceField(SequenceFieldMixin, models.PositiveBigIntegerField):
 class SmallSequenceField(SequenceFieldMixin, models.PositiveSmallIntegerField):
     """Smallint IDENTITY column (non-PK)."""
 
+    @override
     def get_internal_type(self):
         return "SmallSequenceField"
 
+    @override
     def rel_db_type(self, connection):
         return models.SmallIntegerField().db_type(connection=connection)

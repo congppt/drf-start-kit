@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import override
+
 from extensions.relations import prime_related_fields
 from extensions.serializers import ListSerializer, ModelSerializer
 
@@ -9,24 +11,22 @@ from .helpers import BulkValidateFn, run_bulk_validate
 def bulk_insert_serializer(*bulk_validators: BulkValidateFn) -> type[ListSerializer]:
     """Return a list serializer class for ``Meta.list_serializer_class``::
 
-        class NodeCreateSerializer(ModelSerializer):
+        class RowCreateSerializer(ModelSerializer):
             class Meta:
-                model = Node
-                list_serializer_class = bulk_insert_serializer(
-                    validate_duplicate_uniques,
-                    validate_hierarchy_batch,
-                )
+                model = Row
+                fields = [...]
+                list_serializer_class = bulk_insert_serializer(validate_duplicate_uniques)
 
-        NodeCreateSerializer(data=[...], many=True)
+        RowCreateSerializer(data=[...], many=True)
 
     On list write: **prime** relation fields, run ``bulk_validators``, then
-    per-item validation. For hierarchy batches the caller should run
-    :func:`~extensions.bulk_insert.create.prepare_hierarchy_bulk_items` on the
-    raw list first so in-batch ``parent`` temps are not primed as FKs.
+    per-item validation.
 
     ``create`` is ``QuerySet.bulk_create`` for ``ModelSerializer`` children; the
-    caller must prepare ``validated_data`` (strip request-only fields, resolve
-    hierarchy parents, etc.). Non-model children fall back to DRF's per-item create.
+    caller must prepare ``validated_data`` (strip request-only fields, etc.).
+    Non-model children fall back to DRF's per-item create.
+
+    Hierarchy bulk create lives in :mod:`extensions.hierarchy`.
     """
     validators = bulk_validators
     if validators:
@@ -35,6 +35,7 @@ def bulk_insert_serializer(*bulk_validators: BulkValidateFn) -> type[ListSeriali
         prefix = "NoValidate"
 
     class BulkInsertListSerializer(ListSerializer):
+        @override
         def to_internal_value(self, data):
             if isinstance(data, list):
                 prime_related_fields(self.child, data)
@@ -42,6 +43,7 @@ def bulk_insert_serializer(*bulk_validators: BulkValidateFn) -> type[ListSeriali
                     run_bulk_validate(self.child, data, validate)
             return super().to_internal_value(data)
 
+        @override
         def create(self, validated_data):
             child = self.child
             if not isinstance(child, ModelSerializer):

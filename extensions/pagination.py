@@ -1,4 +1,5 @@
 from collections import OrderedDict
+from typing import override
 
 from rest_framework.pagination import CursorPagination, LimitOffsetPagination, PageNumberPagination
 from rest_framework.response import Response
@@ -39,6 +40,7 @@ class AllResultsLimitOffsetPagination(LimitOffsetPagination):
     `{ count, next, previous, results }` with `next`/`previous` always null.
     """
 
+    @override
     def paginate_queryset(self, queryset, request, view=None):
         self.request = request
         self.offset = 0
@@ -46,6 +48,7 @@ class AllResultsLimitOffsetPagination(LimitOffsetPagination):
         self.limit = self.count
         return list(queryset)
 
+    @override
     def get_paginated_response(self, data):
         return Response(
             OrderedDict(

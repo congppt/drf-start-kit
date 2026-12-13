@@ -1337,21 +1337,21 @@ msgstr "Giá trị bị trùng trong batch."
 msgid "The fields {field_names} must form a unique set within the batch."
 msgstr "Các trường {field_names} phải tạo thành một bộ duy nhất trong batch."
 
-#: .\i18n\bulk_insert.py:6
-msgid "Duplicate temp_code in batch."
-msgstr "temp_code bị trùng trong batch."
+#: .\i18n\hierarchy.py:4
+msgid "Duplicate virtual_id in batch."
+msgstr "virtual_id bị trùng trong batch."
 
-#: .\i18n\bulk_insert.py:7
-msgid "temp_code must not use the model PrefixedSequenceField prefix."
-msgstr "temp_code không được dùng prefix của PrefixedSequenceField trên model."
+#: .\i18n\hierarchy.py:5
+msgid "virtual_id must not use the model PrefixedSequenceField prefix."
+msgstr "virtual_id không được dùng prefix của PrefixedSequenceField trên model."
 
-#: .\i18n\bulk_insert.py:8
+#: .\i18n\hierarchy.py:6
 msgid "A node cannot be its own parent."
 msgstr "Một nút không thể là cha của chính nó."
 
-#: .\i18n\bulk_insert.py:9
-msgid "Parent chain forms a cycle within the batch."
-msgstr "Chuỗi cha tạo thành vòng lặp trong batch."
+#: .\i18n\hierarchy.py:7
+msgid "Parent must appear before its children in the batch."
+msgstr "Cha phải xuất hiện trước các con trong batch."
 
 #: .\i18n\drf.py:60
 msgid "This field is required."

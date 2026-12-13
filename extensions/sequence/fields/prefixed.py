@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import override
+
 from django.core import checks
 from django.core.exceptions import FieldDoesNotExist
 from django.db import models
@@ -73,6 +75,7 @@ class PrefixedSequenceField(models.GeneratedField):
             **kwargs,
         )
 
+    @override
     def check(self, **kwargs):
         """Run GeneratedField checks plus sequence_field existence/type."""
         return [
@@ -115,6 +118,7 @@ class PrefixedSequenceField(models.GeneratedField):
             )
         ]
 
+    @override
     def deconstruct(self):
         """Serialize prefix, min_width, and sequence_field for migrations."""
         name, path, args, kwargs = super().deconstruct()

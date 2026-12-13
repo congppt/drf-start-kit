@@ -1,3 +1,5 @@
+from typing import override
+
 from django.db import models
 from django.db.models.enums import ChoicesType
 
@@ -24,10 +26,12 @@ class TextChoiceField(models.CharField):
     def from_db_value(self, value, expression, connection):
         return self.to_python(value)
 
+    @override
     def to_python(self, value):
         value = super().to_python(value)
         return self._to_enum(value)
 
+    @override
     def deconstruct(self):
         name, path, args, kwargs = super().deconstruct()
         if self.enum_class is not None:
