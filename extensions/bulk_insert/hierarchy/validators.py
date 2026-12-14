@@ -4,7 +4,10 @@ from collections.abc import Mapping
 from typing import Any
 
 from django.utils.translation import gettext as _
-from extensions.bulk_insert.helpers import (
+from extensions.serializers import ModelSerializer, Serializer
+from extensions.sequence import PrefixedSequenceField
+
+from ..helpers import (
     BulkErrorList,
     empty_bulk_errors,
     flag_non_mapping_item_errors,
@@ -12,10 +15,6 @@ from extensions.bulk_insert.helpers import (
     normalize_bulk_key,
     raise_bulk_errors,
 )
-from extensions.serializers import ModelSerializer, Serializer
-from extensions.sequence import PrefixedSequenceField
-
-from .fields import HierarchyParentField
 
 
 def _prefixed_sequence_prefixes(model) -> tuple[str, ...]:
@@ -36,6 +35,20 @@ def _existing_parent_targets(model, parent_keys: list[Any], *, lookup_field: str
             lookup_field, flat=True
         )
     }
+
+
+def _virtual_parent_field(serializer: Serializer):
+    """Return ``(field_name, field)`` for the bound VirtualParentField, if any."""
+    from .fields import VirtualParentField
+
+    return next(
+        (
+            (name, field)
+            for name, field in serializer.fields.items()
+            if isinstance(field, VirtualParentField)
+        ),
+        (None, None),
+    )
 
 
 def collect_hierarchy_batch_errors(serializer: Serializer, items: list) -> BulkErrorList:
@@ -64,17 +77,10 @@ def collect_hierarchy_batch_errors(serializer: Serializer, items: list) -> BulkE
     errors = empty_bulk_errors(items)
     flag_non_mapping_item_errors(items, errors)
 
-    parent_field_name, parent_field = next(
-        (
-            (name, field)
-            for name, field in serializer.fields.items()
-            if isinstance(field, HierarchyParentField)
-        ),
-        (None, None),
-    )
+    parent_field_name, parent_field = _virtual_parent_field(serializer)
     if parent_field is None:
         raise TypeError(
-            "collect_hierarchy_batch_errors requires a HierarchyParentField on the serializer."
+            "collect_hierarchy_batch_errors requires a VirtualParentField on the serializer."
         )
     pk_field_name = parent_field.virtual_pk_field
     if pk_field_name not in serializer.fields:

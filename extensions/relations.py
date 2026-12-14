@@ -191,7 +191,7 @@ def prime_related_fields(serializer, items) -> None:
 
     Call before validating a list payload when not relying on per-item cache alone.
     Fields may implement ``prime_items(items, field_name=...)`` (e.g.
-    :class:`~extensions.hierarchy.fields.HierarchyParentField`) or ``prime(values)``
+    :class:`~extensions.bulk_insert.hierarchy.fields.VirtualParentField`) or ``prime(values)``
     (:class:`BatchRelatedMixin`).
     """
     if not isinstance(items, list):

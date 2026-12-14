@@ -1,37 +1,61 @@
 from __future__ import annotations
 
-from extensions.serializers import CharField, ModelSerializer
+from typing import Any, override
 
-from .fields import HierarchyParentField
+from rest_framework.exceptions import ValidationError
+
+from django.utils.translation import gettext as _
+from extensions.serializers import ModelSerializer
+
+from .models import HierarchyMixin
 
 
-class HierarchyBulkInsertSerializer(ModelSerializer):
-    """Base serializer for hierarchy bulk create payloads.
+class HierarchySerializer(ModelSerializer):
+    """Single-row hierarchy serializer: API-layer parent invariants.
 
-    Declares request fields normally so subclasses override via the usual DRF
-    pattern::
+    Requires ``Meta.model`` to extend :class:`~extensions.hierarchy.models.HierarchyMixin`.
+    Mirrors :meth:`~extensions.hierarchy.models.HierarchyMixin._validate_parent`
+    as field errors for the effective ``parent``.
 
-        from extensions.bulk_insert import bulk_insert_serializer
-        from extensions.hierarchy import (
-            HierarchyBulkInsertSerializer,
-            validate_hierarchy_batch,
-        )
-
-        class NodeCreateSerializer(HierarchyBulkInsertSerializer):
-            class Meta:
-                model = Node
-                fields = ["virtual_id", "virtual_parent", ...]
-                list_serializer_class = bulk_insert_serializer(validate_hierarchy_batch)
-
-    * ``virtual_id`` — temporary PK within the batch
-    * ``virtual_parent`` — parent for this item: earlier ``virtual_id`` **or**
-      existing PrefixedSequence code / ``pk`` (``source="parent"`` → model FK)
+    ``path`` is model-derived — include it on the concrete serializer if the API
+    should expose it (typically as read-only).
     """
 
-    virtual_id = CharField()
-    virtual_parent = HierarchyParentField(
-        source="parent",
-        virtual_pk_field="virtual_id",
-        required=False,
-        allow_null=True,
-    )
+    def validate_hierarchy(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        model = self.Meta.model
+        if not issubclass(model, HierarchyMixin):
+            raise TypeError(
+                f"{type(self).__name__} requires Meta.model to extend HierarchyMixin, "
+                f"got {model.__name__}."
+            )
+
+        instance = self.instance
+        if instance is None:
+            return attrs
+
+        # Explicit ``parent: null`` must clear; do not fall back via ``or``.
+        parent = attrs["parent"] if "parent" in attrs else instance.parent
+        if parent is None or not isinstance(parent, model):
+            return attrs
+
+        parent_field_name = next(
+            (
+                field.field_name
+                for field in self._writable_fields
+                if field.source == "parent" or field.field_name == "parent"
+            ),
+            "parent",
+        )
+
+        if parent.pk == instance.pk:
+            raise ValidationError({parent_field_name: [_("A node cannot be its own parent.")]})
+        if instance.path and parent.path.startswith(instance.path):
+            raise ValidationError(
+                {parent_field_name: [_("A node cannot be moved under its own descendant.")]}
+            )
+        return attrs
+
+    @override
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        attrs = super().validate(attrs)
+        return self.validate_hierarchy(attrs)

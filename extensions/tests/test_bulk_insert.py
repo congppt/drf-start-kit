@@ -8,7 +8,7 @@ from django.test.utils import isolate_apps
 from django.db import connection, models
 
 from extensions.bulk_insert import (
-    bulk_insert_serializer,
+    BulkInsertSerializer,
     collect_duplicate_unique_errors,
     validate_duplicate_uniques,
 )
@@ -19,7 +19,7 @@ class _RowSerializer(Serializer):
     name = CharField()
 
     class Meta:
-        list_serializer_class = bulk_insert_serializer()
+        list_serializer_class = BulkInsertSerializer
 
 
 class BulkInsertSerializerTests(SimpleTestCase):
@@ -38,16 +38,19 @@ class BulkInsertSerializerTests(SimpleTestCase):
                 ser.to_internal_value([{"name": "a"}])
         prime.assert_called_once_with(ser.child, [{"name": "a"}])
 
-    def test_bulk_validators_argument(self):
+    def test_bulk_validators_on_list_subclass(self):
         def reject_all(_child, items):
             if items:
                 raise ValidationError([{"name": ["blocked"]}])
+
+        class BulkInsertRowSerializer(BulkInsertSerializer):
+            bulk_validators = (reject_all,)
 
         class RowSerializer(Serializer):
             name = CharField()
 
             class Meta:
-                list_serializer_class = bulk_insert_serializer(reject_all)
+                list_serializer_class = BulkInsertRowSerializer
 
         ser = RowSerializer(data=[{"name": "a"}], many=True)
         self.assertFalse(ser.is_valid())
@@ -60,7 +63,7 @@ class BulkInsertSerializerTests(SimpleTestCase):
             class Meta:
                 model = Group
                 fields = ["name"]
-                list_serializer_class = bulk_insert_serializer()
+                list_serializer_class = BulkInsertSerializer
 
         ser = GroupSerializer(many=True)
         with patch.object(Group.objects, "bulk_create", side_effect=lambda objs, **kw: objs) as bulk:
@@ -98,11 +101,14 @@ class DuplicateUniqueErrorsTests(SimpleTestCase):
     def _serializer(self, *, list_validators=()):
         item_model = self.item_model
 
+        class BulkInsertItemSerializer(BulkInsertSerializer):
+            bulk_validators = tuple(list_validators)
+
         class ItemSerializer(ModelSerializer):
             class Meta:
                 model = item_model
                 fields = ["code", "region", "sku"]
-                list_serializer_class = bulk_insert_serializer(*list_validators)
+                list_serializer_class = BulkInsertItemSerializer
 
         return ItemSerializer
 

@@ -8,9 +8,10 @@ from django.core.exceptions import ObjectDoesNotExist
 from django.db.models import ForeignKey
 from django.utils.encoding import smart_str
 from django.utils.translation import gettext_lazy as _
-from extensions.bulk_insert.helpers import normalize_bulk_key
 from extensions.relations import LookupCoercionError, SlugRelatedField
 from extensions.sequence import PrefixedSequenceField
+
+from ..helpers import normalize_bulk_key
 
 
 def parent_lookup_field(model, parent_fk_name: str) -> str:
@@ -37,15 +38,15 @@ def parent_lookup_field(model, parent_fk_name: str) -> str:
         names = ", ".join(field.name for field in prefixed)
         raise TypeError(
             f"{model.__name__} has multiple PrefixedSequenceField columns ({names}); "
-            "HierarchyParentField needs exactly one to resolve external parents."
+            "VirtualParentField needs exactly one to resolve external parents."
         )
     if len(prefixed) == 1:
         return prefixed[0].name
     return "pk"
 
 
-class HierarchyParentField(SlugRelatedField):
-    """Single parent input: in-batch virtual PK **or** existing parent code/pk.
+class VirtualParentField(SlugRelatedField):
+    """Bulk parent input: in-batch virtual PK **or** existing parent code/pk.
 
     ``parent`` on :class:`~extensions.hierarchy.models.HierarchyMixin` is
     ``ForeignKey("self")``, so the queryset is always the serializer
@@ -54,7 +55,7 @@ class HierarchyParentField(SlugRelatedField):
     from the model FK name.
 
     ``virtual_pk_field`` is the request key holding the item's temporary batch PK
-    (e.g. ``"virtual_id"`` on :class:`HierarchyBulkInsertSerializer`).
+    (e.g. ``"virtual_id"`` on :class:`BatchItemHierarchySerializer`).
 
     * Value equal to another item's virtual PK → returned as normalized string
       (caller resolves to an instance at create time).
@@ -192,7 +193,7 @@ class HierarchyParentField(SlugRelatedField):
 
     def prime_items(self, items: list, *, field_name: str | None = None) -> None:
         """Collect batch virtual PKs and prime only external parent values."""
-        from extensions.bulk_insert.helpers import (
+        from ..helpers import (
             empty_bulk_errors,
             flag_non_mapping_item_errors,
             none_if_blank,
