@@ -1,11 +1,19 @@
 from __future__ import annotations
 
-from typing import ClassVar, override
+from collections.abc import Mapping
+from typing import ClassVar, Protocol, override, runtime_checkable
 
-from extensions.relations import prime_related_fields
+from extensions.relations import BatchRelatedMixin, ManyRelatedField
 from extensions.serializers import ListSerializer, ModelSerializer
 
-from .helpers import BulkValidateFn, run_bulk_validate
+from .errors import BulkValidateFn, run_bulk_validate
+
+
+@runtime_checkable
+class SupportsBulkPrimePrep(Protocol):
+    """Field that must scan bulk rows before column extract + :meth:`prime`."""
+
+    def prepare_bulk_prime(self, items: list) -> None: ...
 
 
 class BulkInsertSerializer(ListSerializer):
@@ -23,7 +31,7 @@ class BulkInsertSerializer(ListSerializer):
                 fields = [...]
                 list_serializer_class = BulkInsertRowSerializer
 
-    On list write: **prime** relation fields, run ``bulk_validators``, then
+    On list write: run ``bulk_validators``, **prime** relation fields, then
     per-item validation.
 
     ``create`` is ``QuerySet.bulk_create`` for ``ModelSerializer`` children; the
@@ -35,12 +43,39 @@ class BulkInsertSerializer(ListSerializer):
 
     bulk_validators: ClassVar[tuple[BulkValidateFn, ...]] = ()
 
+    def prime_child_fields(self, items) -> None:
+        """Optional prep, then collect each batched relation column → :meth:`~extensions.relations.BatchRelatedMixin.prime`."""
+        if not isinstance(items, list):
+            return
+        for field in self.child._writable_fields:
+            many = isinstance(field, ManyRelatedField)
+            relation = field.child_relation if many else field
+            if not isinstance(relation, BatchRelatedMixin):
+                continue
+            if isinstance(relation, SupportsBulkPrimePrep):
+                relation.prepare_bulk_prime(items)
+            name = field.field_name
+            values = []
+            for item in items:
+                if not isinstance(item, Mapping):
+                    raise TypeError(
+                        f"prime_child_fields expects mapping items, got {type(item).__name__}."
+                    )
+                value = item.get(name)
+                if value is None:
+                    continue
+                if not many:
+                    values.append(value)
+                elif isinstance(value, list):
+                    values.extend(value)
+            relation.prime(values)
+
     @override
     def to_internal_value(self, data):
         if isinstance(data, list):
-            prime_related_fields(self.child, data)
             for validate in type(self).bulk_validators:
                 run_bulk_validate(self.child, data, validate)
+            self.prime_child_fields(data)
         return super().to_internal_value(data)
 
     @override

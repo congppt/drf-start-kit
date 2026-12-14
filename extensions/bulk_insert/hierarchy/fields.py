@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from typing import Any, override
+from collections.abc import Mapping
+from typing import override
 
 from rest_framework.exceptions import ValidationError
 
@@ -11,7 +12,7 @@ from django.utils.translation import gettext_lazy as _
 from extensions.relations import LookupCoercionError, SlugRelatedField
 from extensions.sequence import PrefixedSequenceField
 
-from ..helpers import normalize_bulk_key
+from ..values import none_if_blank, normalize_bulk_key
 
 
 def parent_lookup_field(model, parent_fk_name: str) -> str:
@@ -191,34 +192,29 @@ class VirtualParentField(SlugRelatedField):
             return None
         return self._key_from_value(value)
 
-    def prime_items(self, items: list, *, field_name: str | None = None) -> None:
-        """Collect batch virtual PKs and prime only external parent values."""
-        from ..helpers import (
-            empty_bulk_errors,
-            flag_non_mapping_item_errors,
-            none_if_blank,
-            raise_bulk_errors,
-        )
-
-        name = field_name or self.field_name
-        if not name:
-            raise TypeError(f"{type(self).__name__}.prime_items requires a bound field_name.")
-
-        errors = empty_bulk_errors(items)
-        flag_non_mapping_item_errors(items, errors)
-        raise_bulk_errors(errors)
-
-        virtual_pks: set[str] = set()
-        parent_values: list[Any] = []
+    def collect_virtual_pks(self, items: list) -> None:
+        """Scan ``virtual_pk_field`` across bulk rows into ``_batch_virtual_pks``."""
+        virtual_pks = []
         for item in items:
+            if not isinstance(item, Mapping):
+                continue
             raw = none_if_blank(item.get(self.virtual_pk_field))
             if raw is not None:
-                virtual_pks.add(normalize_bulk_key(raw))
-            value = none_if_blank(item.get(name))
-            if value is not None:
-                parent_values.append(value)
+                virtual_pks.append(raw)
+        self._batch_virtual_pks = {normalize_bulk_key(value) for value in virtual_pks}
 
-        self._batch_virtual_pks = virtual_pks
-        values = [value for value in parent_values if normalize_bulk_key(value) not in virtual_pks]
-        if values:
-            self.prime(values)
+    # :class:`~extensions.bulk_insert.serializers.SupportsBulkPrimePrep` entrypoint
+    prepare_bulk_prime = collect_virtual_pks
+
+    @override
+    def prime(self, values):
+        """Skip blanks and in-batch virtual PKs; warm DB parents only."""
+        external = []
+        for value in values:
+            value = none_if_blank(value)
+            if value is None:
+                continue
+            if normalize_bulk_key(value) in self._batch_virtual_pks:
+                continue
+            external.append(value)
+        super().prime(external)

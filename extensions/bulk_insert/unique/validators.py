@@ -9,14 +9,13 @@ from django.db.models import Q, UniqueConstraint
 from django.utils.translation import gettext as _
 from extensions.serializers import ModelSerializer, Serializer
 
-from ..helpers import (
+from ..errors import (
     BulkErrorList,
     empty_bulk_errors,
     flag_non_mapping_item_errors,
-    none_if_blank,
-    normalize_bulk_key,
     raise_bulk_errors,
 )
+from ..values import none_if_blank, normalize_bulk_key
 
 
 class BulkUniqueCheck(NamedTuple):

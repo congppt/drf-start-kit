@@ -70,6 +70,7 @@ class BatchRelatedMixin:
         return [found[key] for key in keys]
 
     def prime(self, values: Iterable):
+        """Warm ``_cache`` for this field's keys (one ``__in`` for misses)."""
         keys = []
         for value in values:
             try:
@@ -146,7 +147,7 @@ class BatchRelatedMixin:
 
 
 class PrimaryKeyRelatedField(BatchRelatedMixin, _PrimaryKeyRelatedField):
-    """Batched `many=True` / `prime_related_fields`; scalar write/read matches DRF."""
+    """Batched `many=True` writes via :class:`ManyRelatedField`; scalar write/read matches DRF."""
 
     @override
     def _coerce_batch_key(self, value):
@@ -161,7 +162,7 @@ class PrimaryKeyRelatedField(BatchRelatedMixin, _PrimaryKeyRelatedField):
 
 
 class SlugRelatedField(BatchRelatedMixin, _SlugRelatedField):
-    """Batched `many=True` / `prime_related_fields`; scalar write/read matches DRF."""
+    """Batched `many=True` writes via :class:`ManyRelatedField`; scalar write/read matches DRF."""
 
     @override
     def _coerce_batch_key(self, value):
@@ -181,43 +182,3 @@ class ManyRelatedField(_ManyRelatedField):
         if not self.allow_empty and not data:
             self.fail("empty")
         return self.child_relation.lookup_many(data)
-
-
-_BATCH_FIELD_TYPES = (PrimaryKeyRelatedField, SlugRelatedField)
-
-
-def prime_related_fields(serializer, items) -> None:
-    """Preload all items for every batched relation field on `serializer`.
-
-    Call before validating a list payload when not relying on per-item cache alone.
-    Fields may implement ``prime_items(items, field_name=...)`` (e.g.
-    :class:`~extensions.bulk_insert.hierarchy.fields.VirtualParentField`) or ``prime(values)``
-    (:class:`BatchRelatedMixin`).
-    """
-    if not isinstance(items, list):
-        return
-    writable_fields = list(serializer._writable_fields)
-    for field in writable_fields:
-        many = isinstance(field, ManyRelatedField)
-        relation = field.child_relation if many else field
-        name = field.field_name
-        prime_items = getattr(relation, "prime_items", None)
-        if callable(prime_items):
-            prime_items(items, field_name=name)
-            continue
-        if not isinstance(relation, _BATCH_FIELD_TYPES):
-            continue
-        values = []
-        for item in items:
-            if not isinstance(item, Mapping):
-                raise TypeError(
-                    f"prime_related_fields expects mapping items, got {type(item).__name__}."
-                )
-            value = item.get(name)
-            if value is None:
-                continue
-            if not many:
-                values.append(value)
-            elif isinstance(value, list):
-                values.extend(value)
-        relation.prime(values)

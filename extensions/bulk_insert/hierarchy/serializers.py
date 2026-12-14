@@ -1,9 +1,24 @@
 from __future__ import annotations
 
+from typing import ClassVar
+
+from extensions.bulk_insert.errors import BulkValidateFn
+from extensions.bulk_insert.serializers import BulkInsertSerializer
 from extensions.hierarchy import HierarchySerializer
 from extensions.serializers import CharField
 
 from .fields import VirtualParentField
+from .validators import validate_hierarchy_batch
+
+
+class BulkInsertHierarchySerializer(BulkInsertSerializer):
+    """List serializer for hierarchy bulk create.
+
+    Ships :func:`validate_hierarchy_batch`. Virtual PK collection runs via
+    :meth:`VirtualParentField.prepare_bulk_prime` in ``prime_child_fields``.
+    """
+
+    bulk_validators: ClassVar[tuple[BulkValidateFn, ...]] = (validate_hierarchy_batch,)
 
 
 class BatchItemHierarchySerializer(HierarchySerializer):
@@ -12,27 +27,23 @@ class BatchItemHierarchySerializer(HierarchySerializer):
     Declares request fields normally so subclasses override via the usual DRF
     pattern::
 
-        from extensions.bulk_insert import BulkInsertSerializer
         from extensions.bulk_insert.hierarchy import (
             BatchItemHierarchySerializer,
-            validate_hierarchy_batch,
+            BulkInsertHierarchySerializer,
         )
-
-        class BulkInsertNodeSerializer(BulkInsertSerializer):
-            bulk_validators = (validate_hierarchy_batch,)
 
         class NodeBatchItemSerializer(BatchItemHierarchySerializer):
             class Meta:
                 model = Node
                 fields = ["virtual_id", "virtual_parent", ...]
-                list_serializer_class = BulkInsertNodeSerializer
+                list_serializer_class = BulkInsertHierarchySerializer
 
     * ``virtual_id`` — temporary PK within the batch
     * ``virtual_parent`` — parent for this item: earlier ``virtual_id`` **or**
       existing PrefixedSequence code / ``pk`` (``source="parent"`` → model FK)
 
-    Batch-only rules live on the ``BulkInsert*`` list serializer's
-    ``bulk_validators``. Single-row parent invariants come from
+    Batch-only rules live on :class:`BulkInsertHierarchySerializer`.
+    Single-row parent invariants come from
     :class:`~extensions.hierarchy.HierarchySerializer`.
     """
 

@@ -39,7 +39,7 @@ from rest_framework.relations import (
 from rest_framework.serializers import ListSerializer, Serializer
 
 from ..choice import BaseChoiceSerializer, ChoiceSerializer
-from ..relations import ManyRelatedField, PrimaryKeyRelatedField, SlugRelatedField, prime_related_fields
+from ..relations import ManyRelatedField, PrimaryKeyRelatedField, SlugRelatedField
 from .model import ModelSerializer
 
 __all__ = [
@@ -85,5 +85,4 @@ __all__ = [
     "URLField",
     "UUIDField",
     "ValidationError",
-    "prime_related_fields",
 ]
