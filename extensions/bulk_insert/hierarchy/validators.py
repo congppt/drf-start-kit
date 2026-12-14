@@ -60,6 +60,11 @@ def collect_hierarchy_batch_errors(serializer: Serializer, items: list) -> BulkE
       PrefixedSequenceField value when present, else ``pk`` (from the bound field's
       ``slug_field``).
 
+    The parent-before-child rule is part of the public batch contract: create on
+    :class:`~extensions.bulk_insert.hierarchy.serializers.BulkInsertHierarchySerializer`
+    resolves in-batch parents in payload order and does not re-sort. Forward
+    references must fail here, not at insert time.
+
     Returns ListSerializer-shaped errors (one dict per item). No-op only when the
     serializer omits the ``virtual_id`` field.
 
