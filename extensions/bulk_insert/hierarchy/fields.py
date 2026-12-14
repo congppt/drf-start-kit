@@ -203,9 +203,6 @@ class VirtualParentField(SlugRelatedField):
                 virtual_pks.append(raw)
         self._batch_virtual_pks = {normalize_bulk_key(value) for value in virtual_pks}
 
-    # :class:`~extensions.bulk_insert.serializers.SupportsBulkPrimePrep` entrypoint
-    prepare_bulk_prime = collect_virtual_pks
-
     @override
     def prime(self, values):
         """Skip blanks and in-batch virtual PKs; warm DB parents only."""
