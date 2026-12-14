@@ -3,8 +3,6 @@ from typing import override
 from djangorestframework_camel_case.util import camel_to_underscore
 from rest_framework import filters
 
-DUNDERSCORE_CAMELIZE_RE = r"(^_[a-z0-9])|([a-z0-9]{1}_[a-z0-9])"
-
 
 class OrderingFilter(filters.OrderingFilter):
     """CamelCase ordering query params."""
