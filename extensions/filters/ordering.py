@@ -7,9 +7,7 @@ DUNDERSCORE_CAMELIZE_RE = r"(^_[a-z0-9])|([a-z0-9]{1}_[a-z0-9])"
 
 
 class OrderingFilter(filters.OrderingFilter):
-    """
-    An extension of the standard ordering filter that ensures the API ordering query params are all camel cased.
-    """
+    """CamelCase ordering query params."""
 
     @override
     def get_ordering(self, request, queryset, view):

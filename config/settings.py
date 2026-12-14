@@ -77,7 +77,7 @@ REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ("rest_framework_simplejwt.authentication.JWTAuthentication",),
     "DEFAULT_FILTER_BACKENDS": [
         "extensions.filters.DjangoFilterBackend",
-        "rest_framework.filters.SearchFilter",
+        "extensions.filters.SearchFilter",
         "extensions.filters.OrderingFilter",
     ],
     "DEFAULT_PAGINATION_CLASS": "extensions.pagination.Max100LimitOffsetPagination",
