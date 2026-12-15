@@ -63,6 +63,7 @@ INSTALLED_APPS = [
 ]
 
 REST_FRAMEWORK = {
+    "EXCEPTION_HANDLER": "extensions.exceptions.handler.exception_handler",
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DEFAULT_RENDERER_CLASSES": (
         "djangorestframework_camel_case.render.CamelCaseJSONRenderer",
@@ -157,6 +158,7 @@ DATABASES = {
     LOG_DB: {
         "ENGINE": "django.db.backends.sqlite3",
         "NAME": BASE_DIR / LOG_DIR / f"{LOG_DB}.sqlite3",
+        "ATOMIC_REQUESTS": False,
     },
 }
 

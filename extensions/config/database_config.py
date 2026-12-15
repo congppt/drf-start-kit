@@ -51,6 +51,8 @@ def _relational_django_database(
         "NAME": parsed.name,
         "USER": parsed.user,
         "PASSWORD": parsed.password,
+        # Explicit: use transaction.atomic in use cases — never request-scoped.
+        "ATOMIC_REQUESTS": False,
         "CONN_HEALTH_CHECKS": True,
         "OPTIONS": options,
     }
@@ -71,6 +73,7 @@ def _sqlite_django_database(parsed: ParsedDatabaseUrl) -> dict[str, Any]:
     database: dict[str, Any] = {
         "ENGINE": "django.db.backends.sqlite3",
         "NAME": parsed.name,
+        "ATOMIC_REQUESTS": False,
     }
     if parsed.options:
         database["OPTIONS"] = parsed.options
