@@ -4,19 +4,18 @@ from rest_framework.response import Response
 
 from extensions import filters, mixins, permissions, viewsets
 
-from . import services
-from .models import Notification
-from .serializers import NotificationSerializer
+from . import services, models, serializers
 
 
 class NotificationFilter(filters.FilterSet):
     class Meta:
-        model = Notification
+        model = models.Notification
         fields = ["category", "is_read"]
 
+
 class NotificationViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
-    queryset = Notification.objects.all()
-    serializer_class = NotificationSerializer
+    queryset = models.Notification.objects.all()
+    serializer_class = serializers.NotificationSerializer
     ordering = ["-id"]
     search_fields = ["message"]
     permission_classes = [permissions.IsAuthenticated]
