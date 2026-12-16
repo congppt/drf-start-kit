@@ -9,7 +9,6 @@ from typing import Any, ParamSpec, TypeVar
 import orjson
 from django.core.cache import cache
 
-from extensions.constants import MISSING
 
 P = ParamSpec("P")
 R = TypeVar("R")
@@ -24,6 +23,8 @@ __all__ = [
     "make_memo_key",
     "memoize",
 ]
+
+MISSING = object()
 
 
 def join_key(*parts: str) -> str:

@@ -4,10 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from extensions.constants import MISSING
 
-
-def get_view_attr(view, name: str, default: Any = MISSING) -> Any:
+def get_view_attr(view, name: str, default: Any = None) -> Any:
     """
     Resolve an attribute wired onto a route the DRF way.
 

@@ -110,7 +110,10 @@ MIDDLEWARE = [
     "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",
     # 'django.middleware.csrf.CsrfViewMiddleware',
+    # Session AuthenticationMiddleware is unused: API auth is Bearer JWT.
     # 'django.contrib.auth.middleware.AuthenticationMiddleware',
+    "extensions.middlewares.jwt_auth.JWTAuthenticationMiddleware",
+    "extensions.middlewares.AuditActorMiddleware",
     # 'django.contrib.messages.middleware.MessageMiddleware',
     # 'django.middleware.clickjacking.XFrameOptionsMiddleware',
     "extensions.middlewares.log.LoggingMiddleware",
@@ -118,7 +121,7 @@ MIDDLEWARE = [
 ]
 # Idempotency needs Redis/Memcached atomic add; LOCAL uses DummyCache.
 if not DEBUG:
-    MIDDLEWARE.append("extensions.middlewares.idempotency.IdempotencyMiddleware")
+    MIDDLEWARE.append("extensions.middlewares.IdempotencyMiddleware")
 # Disable default logging configuration
 LOGGING = {
     "version": 1,
