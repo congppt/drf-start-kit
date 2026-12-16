@@ -1,4 +1,4 @@
-"""Application-layer errors for services / features / use cases.
+"""Application-layer errors for services / use cases.
 
 No Django REST framework imports — keep the application layer clean.
 No HTTP ``status_code`` here: register status via
@@ -12,7 +12,7 @@ from typing import Any, ClassVar
 
 
 class ApplicationError(Exception):
-    """Base error raised from services/features.
+    """Base error raised from services.
 
     Subclass in the business app::
 

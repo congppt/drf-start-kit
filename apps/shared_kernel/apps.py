@@ -2,7 +2,7 @@ from django.apps import AppConfig
 from django.conf import settings
 from django.db import connection
 
-from apps.shared_kernel.health import PROBE_TIMEOUT_SECONDS
+from apps.shared_kernel.registries import PROBE_TIMEOUT_SECONDS, register_check
 
 
 def _check_database() -> bool:
@@ -36,8 +36,6 @@ def _check_redis() -> bool | None:
 class SharedKernelConfig(AppConfig):
     name = "apps.shared_kernel"
 
-    def readiness_checks(self):
-        return {
-            "database": _check_database,
-            "redis": _check_redis,
-        }
+    def ready(self):
+        register_check("database", _check_database)
+        register_check("redis", _check_redis)
