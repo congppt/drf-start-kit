@@ -3,7 +3,6 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 
 from apps.identity.models import Group, Permission
-from apps.shared_kernel.mixins import CreateAuditableModelMixin, UpdateAuditableModelMixin
 from extensions import filters, mixins, pagination, permissions, throttling, viewsets
 from extensions.models import expressions
 
@@ -20,8 +19,8 @@ class UserFilter(filters.FilterSet):
 
 
 class UserViewSet(
-    CreateAuditableModelMixin,
-    UpdateAuditableModelMixin,
+    mixins.CreateAuditableModelMixin,
+    mixins.UpdateAuditableModelMixin,
     mixins.ChoiceListModelMixin,
     viewsets.ReadOnlyModelViewSet,
 ):

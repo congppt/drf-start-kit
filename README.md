@@ -1,6 +1,6 @@
 # DRF Start Kit
 
-A starter layout for Django REST Framework APIs. Domain apps live under `apps/`. Shared audit bases live in `apps/shared_kernel`. DRF helpers live in `extensions`.
+A starter layout for Django REST Framework APIs. Domain apps live under `apps/`. Shared infrastructure (including auditable models) lives in `extensions`. Cross-cutting app glue (health, choices) lives in `apps/shared_kernel`.
 
 JWT authentication, groups, filtering, pagination, auditable models, validators, Huey jobs, Redis caching, OpenAPI, and MinIO uploads are wired in. Views are public until they set `permission_classes`. The task queue is Huey stored in Postgres. Redis is only the cache.
 
@@ -149,8 +149,8 @@ apps/               Domain Django apps (INSTALLED_APPS)
   attachment/       FileAsset, presigned upload, MinIO cleanup
   journal/          LogEntry, log API, file-to-SQLite sync, DB router. Optional, off by default
   notification/     In-app notifications. Mounted at `/api/notifications/`
-  shared_kernel/    Audit model, audit serializers, health probes
-extensions/         Filters, pagination, permissions, validators, cache helpers, DRF mixins
+  shared_kernel/    Health probes, choices registry
+extensions/         Filters, pagination, permissions, validators, audit, DRF mixins
 integrations/       MinIO client and templated email
 i18n/               Translation msgid overrides for DRF and SimpleJWT
 locale/             Django catalogs. Commit .po files. .mo files are compiled
@@ -158,7 +158,7 @@ utils/              Loguru setup, Excel export, value parsers
 env.py              Environment parsing
 ```
 
-Put a new resource under `apps/` (`python manage.py startapp <name> apps/<name>`): `models.py`, `serializers.py`, `viewsets.py`, `urls.py`, and `services.py` when a write is shared with a task. `apps.shared_kernel` holds bases used by every app. It is not where domain models go.
+Put a new resource under `apps/` (`python manage.py startapp <name> apps/<name>`): `models.py`, `serializers.py`, `viewsets.py`, `urls.py`, and `services.py` when a write is shared with a task. Shared bases (audit, fields, filters) live in `extensions`. `apps.shared_kernel` is health/choices glue, not domain models.
 
 `config/urls.py` auto-includes each installed project app's `urls` module (`apps.*`). Health, choices, and Swagger are registered in `apps/shared_kernel/urls.py`. There is no auto-discovery of view modules.
 
@@ -168,11 +168,11 @@ Put a new resource under `apps/` (`python manage.py startapp <name> apps/<name>`
 
 - Prefer `ModelViewSet` for full CRUD. Use `AuditableModelViewSet` when the model extends `AuditableModel`. Compose `GenericViewSet` with the mixins you need when the resource is list-only or mostly custom actions. `UserViewSet` is the second case: read, create, update, and `@action` methods, with no destroy.
 - Validate input in serializers. Put reusable field checks in `extensions.validators`.
-- List serializer fields explicitly, or inherit `ExcludeDeleteModelSerializer` / `ExcludeAuditableModelSerializer` from `apps.shared_kernel.serializers.audit` when the audit columns should stay out of the payload.
+- List serializer fields explicitly, or inherit `ExcludeDeleteModelSerializer` / `ExcludeAuditableModelSerializer` from `extensions.serializers` when the audit columns should stay out of the payload.
 - Use `get_serializer_class()` when create, update, and read shapes differ.
-- Pass `performed_by=request.user` on auditable writes. The mixins in `apps.shared_kernel.mixins` do this for create, update, and destroy.
+- Pass `performed_by=request.user` on auditable writes. The mixins on `extensions.mixins` do this for create, update, and destroy.
 - Call `select_related()` and `prefetch_related()` on the viewset queryset when the serializer touches relations.
-- Import filters, pagination, permissions, throttling, validators, and DRF mixins (including `ChoiceListModelMixin`) from `extensions`. Import nested routers (`ExtendedDefaultRouter`, and so on) from `extensions.routers`. Import choice fields and serializers from `extensions.choice` (`ChoiceModelPermissions` lives on `extensions.permissions`). Import `SystemActor` and the audit model from `apps.shared_kernel.models.audit`. Inside an app, use relative imports for that app's modules.
+- Import filters, pagination, permissions, throttling, validators, and DRF mixins (including `ChoiceListModelMixin` and auditable mixins) from `extensions`. Import nested routers (`ExtendedDefaultRouter`, and so on) from `extensions.routers`. Import choice fields and serializers from `extensions.choice` (`ChoiceModelPermissions` lives on `extensions.permissions`). Import `SystemActor` / `AuditableModel` from `extensions.models`. Inside an app, use relative imports for that app's modules.
 - Keep a simple create or update in the serializer. Move the function into the app's `services.py` when a task or management command must run the same write. `apps/user/services.py` and `apps/attachment/services.py` are the examples. Reads stay on the viewset queryset.
 
 Import order is standard library, third-party, then this project's packages. Ruff enforces that. See [Ruff](#ruff).
@@ -222,7 +222,7 @@ class ExampleViewSet(
 
 For a fixed `TextChoices` enum, keep it next to the model that stores it. `extensions/models/choices/` holds optional vocabularies such as gender and country. Nothing serves them until an app chooses to.
 
-Register enums from the app's `AppConfig.ready` with `apps.shared_kernel.services.register_choices(MyEnum)`. `GET /api/choices/` then returns `{"myEnum": [{"value", "label", "color"}]}`, with labels in the request's language (`BaseChoiceSerializer`). A subset that a form may pick is a business rule and gets its own endpoint.
+Register enums from the app's `AppConfig.ready` with `apps.shared_kernel.registries.register_choices(MyEnum)`. `GET /api/choices/` then returns `{"myEnum": [{"value", "label", "color"}]}`, with labels in the request's language (`BaseChoiceSerializer`). A subset that a form may pick is a business rule and gets its own endpoint.
 
 `TextChoiceField` stores a `TextChoices` member. Pass the enum class as `choices`, not `Enum.choices`.
 
@@ -256,7 +256,7 @@ Model.objects.create(..., performed_by=request.user)
 
 ### System actor
 
-Jobs and `post_migrate` have no request user. Pass a `SystemActor(app, action)` from `apps.shared_kernel.models.audit`. The stored value is `system:{app}:{action}`.
+Jobs and `post_migrate` have no request user. Pass a `SystemActor(app, action)` from `extensions.models`. The stored value is `system:{app}:{action}`.
 
 | Call site | Actor |
 |-----------|--------|
@@ -337,7 +337,7 @@ The avatar flow creates a pending `FileAsset`, returns a presigned PUT, then che
 
 `UserAvatarUploadUrlSerializer` forces a public image name. `FILE_UPLOAD_MAX_MEMORY_SIZE` is 20 MB. Pending assets older than `FILE_ORPHANED_INTERVAL` (10 minutes) are deleted by `minio_garbage_collect`, which runs daily at 00:00.
 
-An app can publish a readiness check by defining `AppConfig.readiness_checks`. `apps.shared_kernel` checks Postgres and Redis. `attachment` checks MinIO. A check returns `True`, `False`, or `None` when that service is not configured. `None` does not fail `GET /api/health/ready/`.
+Register a readiness check from an app's `AppConfig.ready` with `apps.shared_kernel.registries.register_check(name, checker)`. `apps.shared_kernel` checks Postgres and Redis. `attachment` checks MinIO. A check returns `True`, `False`, or `None` when that service is not configured. `None` does not fail `GET /api/health/ready/`.
 
 ## Cache
 

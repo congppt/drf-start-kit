@@ -44,6 +44,11 @@ from rest_framework.fields import (
 from rest_framework.relations import StringRelatedField
 from rest_framework.serializers import ListSerializer, Serializer
 
+from ..audit.serializers import (
+    AuditableModelSerializer,
+    ExcludeAuditableModelSerializer,
+    ExcludeDeleteModelSerializer,
+)
 from ..bulk_insert.hierarchy.fields import VirtualParentField, parent_lookup_field
 from ..bulk_insert.hierarchy.serializers import (
     BatchItemHierarchySerializer,
@@ -56,6 +61,7 @@ from ..relations import ManyRelatedField, PrimaryKeyRelatedField, SlugRelatedFie
 from .model import ModelSerializer
 
 __all__ = [
+    "AuditableModelSerializer",
     "BaseChoiceSerializer",
     "BatchItemHierarchySerializer",
     "BigIntegerField",
@@ -71,6 +77,8 @@ __all__ = [
     "DictField",
     "DurationField",
     "EmailField",
+    "ExcludeAuditableModelSerializer",
+    "ExcludeDeleteModelSerializer",
     "Field",
     "FileField",
     "FilePathField",

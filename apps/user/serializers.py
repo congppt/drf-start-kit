@@ -4,7 +4,6 @@ from apps.attachment.services import delete_asset, get_asset_url
 from apps.identity.models import Group
 from apps.identity.serializers import PermissionSerializer
 from apps.identity.services import blacklist_outstanding_refresh_tokens
-from apps.shared_kernel.serializers import ExcludeDeleteModelSerializer
 from django.contrib.auth import password_validation
 from django.db import transaction
 from django.utils.translation import gettext_lazy as _
@@ -22,7 +21,7 @@ class UserPreferencesSerializer(serializers.Serializer):
     lang = serializers.CharField(required=False)
 
 
-class UserSerializer(ExcludeDeleteModelSerializer):
+class UserSerializer(serializers.ExcludeDeleteModelSerializer):
     avatar_url = serializers.SerializerMethodField()
     groups = serializers.BaseChoiceSerializer(many=True, read_only=True)
     preferences = UserPreferencesSerializer(required=False)

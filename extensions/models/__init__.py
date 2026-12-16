@@ -47,6 +47,7 @@ from django.db.models import (
     URLField,
     UUIDField,
 )
+from extensions.audit.models import AuditableManager, AuditableModel, SystemActor
 from extensions.hierarchy.models import HierarchyMixin
 
 from ..choice.fields import TextChoiceField
@@ -65,6 +66,8 @@ __all__ = [
     "SET",
     "SET_DEFAULT",
     "SET_NULL",
+    "AuditableManager",
+    "AuditableModel",
     "BigAutoField",
     "BigIntegerField",
     "BigSequenceField",
@@ -104,6 +107,7 @@ __all__ = [
     "SmallAutoField",
     "SmallIntegerField",
     "SmallSequenceField",
+    "SystemActor",
     "TextChoiceField",
     "TextChoices",
     "TextField",

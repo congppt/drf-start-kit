@@ -1,5 +1,5 @@
 import env
-from apps.shared_kernel.models.audit import SystemActor
+from extensions.models import SystemActor
 
 from .models import User
 

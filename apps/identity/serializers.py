@@ -2,7 +2,6 @@ from djangorestframework_camel_case.settings import api_settings
 from djangorestframework_camel_case.util import camelize
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
-from apps.shared_kernel.models.audit import SystemActor
 from apps.user.models import User
 from django.conf import settings
 from django.contrib.auth import password_validation
@@ -13,6 +12,7 @@ from django.utils.http import urlsafe_base64_decode
 from django.utils.translation import gettext_lazy as _
 from extensions import serializers, validators
 from extensions.exceptions.presentation import ValidationError
+from extensions.models import SystemActor
 
 from . import models, services
 from .tasks import email

@@ -1,4 +1,3 @@
-from apps.shared_kernel.models import audit
 from django.contrib.auth.hashers import acheck_password, check_password
 from django.contrib.auth.models import AbstractUser
 from django.contrib.auth.models import UserManager as BaseUserManager
@@ -7,11 +6,11 @@ from django.utils.translation import gettext_lazy as _
 from extensions import models
 from extensions.models import expressions
 
-_SYS_CREATE_SUPERUSER = audit.SystemActor("user", "create-superuser")
-_SYS_UPGRADE_PASSWORD = audit.SystemActor("user", "upgrade-password")
+_SYS_CREATE_SUPERUSER = models.SystemActor("user", "create-superuser")
+_SYS_UPGRADE_PASSWORD = models.SystemActor("user", "upgrade-password")
 
 
-class _UserManager(audit.AuditableManager, BaseUserManager):
+class _UserManager(models.AuditableManager, BaseUserManager):
     def _create_user(self, username, email, password, **extra_fields):
         performed_by = extra_fields.pop("performed_by", None)
         user = self._create_user_object(username, email, password, **extra_fields)
@@ -33,7 +32,7 @@ class _UserManager(audit.AuditableManager, BaseUserManager):
         return await super().acreate_superuser(username, email, password, **extra_fields)
 
 
-class User(audit.AuditableModel, AbstractUser):
+class User(models.AuditableModel, AbstractUser):
     objects = _UserManager()
 
     # AbstractUser.username is unique for every row. Active accounts keep that
