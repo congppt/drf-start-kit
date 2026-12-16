@@ -18,6 +18,7 @@ from collections.abc import Sequence
 
 from django.utils.translation import gettext_lazy as _
 from extensions import serializers, validators
+from extensions.audit.context import require_actor
 from extensions.exceptions.presentation import ValidationError
 from integrations.minio import minio
 
@@ -94,7 +95,7 @@ class FilePresignedUploadSerializer(FileUploadSerializer):
         return value
 
     def create(self, validated_data: dict):
-        performed_by = validated_data.pop("performed_by")
+        performed_by = validated_data.pop("performed_by", None) or require_actor()
         asset, url = services.request_presigned_upload(
             validated_data["file_name"],
             validated_data["file_size"],
@@ -120,7 +121,7 @@ class FileServerUploadSerializer(FileUploadSerializer):
         return value
 
     def create(self, validated_data: dict):
-        performed_by = validated_data.pop("performed_by")
+        performed_by = validated_data.pop("performed_by", None) or require_actor()
         file = validated_data["file"]
         content_type = None
         if self.allowed_file_types is not None:

@@ -14,7 +14,6 @@ from django.db.models import (
     CheckConstraint,
     Choices,
     DateField,
-    DateTimeField,
     DecimalField,
     Deferrable,
     DurationField,
@@ -47,10 +46,19 @@ from django.db.models import (
     URLField,
     UUIDField,
 )
-from extensions.audit.models import AuditableManager, AuditableModel, SystemActor
+from extensions.audit.models import (
+    AuditableManager,
+    AuditableModel,
+    SoftDeleteAuditableManager,
+    SoftDeleteAuditableModel,
+    SoftDeleteManager,
+    SoftDeleteModel,
+    SystemActor,
+)
 from extensions.hierarchy.models import HierarchyMixin
 
 from ..choice.fields import TextChoiceField
+from .fields import DateTimeField
 from ..sequence import (
     BigSequenceField,
     PrefixedSequenceField,
@@ -68,6 +76,10 @@ __all__ = [
     "SET_NULL",
     "AuditableManager",
     "AuditableModel",
+    "SoftDeleteModel",
+    "SoftDeleteManager",
+    "SoftDeleteAuditableModel",
+    "SoftDeleteAuditableManager",
     "BigAutoField",
     "BigIntegerField",
     "BigSequenceField",

@@ -78,7 +78,6 @@ class AuditableModelSerializer(ModelSerializer):
         return fields
 
     def update(self, instance, validated_data):
-        performed_by = validated_data.pop("performed_by")
         raise_errors_on_nested_writes("update", self, validated_data)
         info = model_meta.get_field_info(instance)
 
@@ -96,23 +95,32 @@ class AuditableModelSerializer(ModelSerializer):
             field.set(value)
 
         return instance
+SOFT_DELETE_FIELDS = ("is_deleted", "deleted_at", "deleted_by")
+AUDIT_FIELDS = ("created_at", "created_by", "updated_at", "updated_by")
 
 
 class ExcludeDeleteModelSerializer(AuditableModelSerializer):
     """
     Excludes soft-delete fields from model serializer output.
     """
+class ExcludeDeleteModelSerializer(ModelSerializer):
+    """Drop soft-delete columns from the payload."""
 
     def get_field_names(self, declared_fields, info):
         with self._extend_meta_exclude(["is_deleted", "deleted_at", "deleted_by"]):
             return super().get_field_names(declared_fields, info)
+        fields = super().get_field_names(declared_fields, info)
+        return [name for name in fields if name not in SOFT_DELETE_FIELDS]
 
 
 class ExcludeAuditableModelSerializer(ExcludeDeleteModelSerializer):
     """
     Excludes audit and soft-delete fields from model serializer output.
     """
+    """Drop soft-delete and audit stamp columns from the payload."""
 
     def get_field_names(self, declared_fields, info):
         with self._extend_meta_exclude(["created_at", "created_by", "updated_at", "updated_by"]):
             return super().get_field_names(declared_fields, info)
+        fields = super().get_field_names(declared_fields, info)
+        return [name for name in fields if name not in AUDIT_FIELDS]

@@ -10,7 +10,11 @@ _SYS_CREATE_SUPERUSER = models.SystemActor("user", "create-superuser")
 _SYS_UPGRADE_PASSWORD = models.SystemActor("user", "upgrade-password")
 
 
-class _UserManager(models.AuditableManager, BaseUserManager):
+class _UserManager(models.SoftDeleteAuditableManager, BaseUserManager):
+    def get_by_natural_key(self, username):
+        # ``objects`` is unfiltered; login must not resolve soft-deleted rows.
+        return self.alive().get(**{self.model.USERNAME_FIELD: username})
+
     def _create_user(self, username, email, password, **extra_fields):
         performed_by = extra_fields.pop("performed_by", None)
         user = self._create_user_object(username, email, password, **extra_fields)
@@ -32,7 +36,7 @@ class _UserManager(models.AuditableManager, BaseUserManager):
         return await super().acreate_superuser(username, email, password, **extra_fields)
 
 
-class User(models.AuditableModel, AbstractUser):
+class User(models.SoftDeleteAuditableModel, AbstractUser):
     objects = _UserManager()
 
     # AbstractUser.username is unique for every row. Active accounts keep that

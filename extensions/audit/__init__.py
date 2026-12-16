@@ -1,8 +1,20 @@
-"""Auditable model stack (actor columns, soft delete, DRF helpers).
+"""Auditable model stack (actor stamps, soft delete, DRF helpers).
 
 Import models via ``extensions.models``, serializers via
-``extensions.serializers``, mixins via ``extensions.mixins``, and the
-viewset via ``extensions.viewsets``. ``annotate_audit_actors`` lives here::
+``extensions.serializers``, and mixins via ``extensions.mixins``. Actor
+context::
 
-    from extensions.audit.services import annotate_audit_actors
+    from extensions.audit.context import bind_actor, require_actor
+
+HTTP requests are bound by ``extensions.audit.middleware.AuditActorMiddleware``
+(after JWT auth sets ``request.user``; also re-exported from
+``extensions.middlewares``). Readable actor names::
+
+    User.objects.annotate_actors()
+
+Bases::
+
+    AuditableModel              # created_*/updated_*
+    SoftDeleteModel             # is_deleted / deleted_*; objects unfiltered, .alive() for lists
+    SoftDeleteAuditableModel    # both (typical domain row)
 """

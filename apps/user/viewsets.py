@@ -19,12 +19,12 @@ class UserFilter(filters.FilterSet):
 
 
 class UserViewSet(
-    mixins.CreateAuditableModelMixin,
-    mixins.UpdateAuditableModelMixin,
+    mixins.CreateModelMixin,
+    mixins.UpdateModelMixin,
     mixins.ChoiceListModelMixin,
     viewsets.ReadOnlyModelViewSet,
 ):
-    queryset = User.objects.select_related("avatar").prefetch_related("groups").all()
+    queryset = User.objects.alive().select_related("avatar").prefetch_related("groups")
     serializer_class = serializers.UserSerializer
     permission_classes = [permissions.DjangoModelPermissions, permissions.ChoiceModelPermissions]
     filterset_class = UserFilter
@@ -73,7 +73,7 @@ class UserViewSet(
         instance = request.user
         serializer = self.get_serializer(instance, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
-        serializer.save(performed_by=request.user)
+        serializer.save()
         return Response(serializer.data)
 
     @action(
@@ -86,7 +86,7 @@ class UserViewSet(
         instance = self.get_object()
         serializer = self.get_serializer(instance, data=request.data)
         serializer.is_valid(raise_exception=True)
-        serializer.save(performed_by=request.user)
+        serializer.save()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
     @action(
@@ -101,7 +101,7 @@ class UserViewSet(
         instance = request.user
         serializer = self.get_serializer(instance, data=request.data)
         serializer.is_valid(raise_exception=True)
-        serializer.save(performed_by=request.user)
+        serializer.save()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
     @action(
@@ -115,5 +115,5 @@ class UserViewSet(
     def generate_personal_avatar_upload_url(self, request, pk=None):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        serializer.save(performed_by=request.user)
+        serializer.save()
         return Response(serializer.data)

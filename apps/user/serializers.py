@@ -48,7 +48,7 @@ class UserUpdateSerializer(serializers.ModelSerializer):
     def validate_email(self, value: str):
         if not value:
             return value
-        qs = User.objects.filter(email__iexact=value)
+        qs = User.objects.alive().filter(email__iexact=value)
         if self.instance is not None:
             qs = qs.exclude(pk=self.instance.pk)
         if qs.exists():
@@ -56,7 +56,7 @@ class UserUpdateSerializer(serializers.ModelSerializer):
         return value
 
     def update(self, instance: User, validated_data: dict):
-        performed_by = validated_data.pop("performed_by")
+        performed_by = validated_data.pop("performed_by", None)
         groups = validated_data.pop("groups", None)
         for key, value in validated_data.items():
             setattr(instance, key, value)
@@ -75,7 +75,7 @@ class UserCreateSerializer(UserUpdateSerializer):
         exclude = ["user_permissions", "last_login", "date_joined", "avatar"]
 
     def validate_username(self, value: str):
-        if User.objects.filter(username=value).exists():
+        if User.objects.alive().filter(username=value).exists():
             raise ValidationError(_("A user with that username already exists."))
         return value
 
@@ -126,7 +126,7 @@ class PasswordChangeSerializer(serializers.Serializer):
     new_password = serializers.CharField(validators=[password_validation.validate_password])
 
     def update(self, instance: User, validated_data: dict):
-        performed_by = validated_data.pop("performed_by")
+        performed_by = validated_data.pop("performed_by", None)
         with transaction.atomic():
             instance.set_password(validated_data["new_password"])
             instance.save(performed_by=performed_by)

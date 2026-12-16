@@ -166,20 +166,20 @@ Put a new resource under `apps/` (`python manage.py startapp <name> apps/<name>`
 
 ## Conventions
 
-- Prefer `ModelViewSet` for full CRUD. Use `AuditableModelViewSet` when the model extends `AuditableModel`. Compose `GenericViewSet` with the mixins you need when the resource is list-only or mostly custom actions. `UserViewSet` is the second case: read, create, update, and `@action` methods, with no destroy.
+- Prefer `ModelViewSet` for full CRUD. Compose `GenericViewSet` with the mixins you need when the resource is list-only or mostly custom actions. `UserViewSet` is the second case: read, create, update, and `@action` methods, with no destroy.
 - Validate input in serializers. Put reusable field checks in `extensions.validators`.
-- List serializer fields explicitly, or inherit `ExcludeDeleteModelSerializer` / `ExcludeAuditableModelSerializer` from `extensions.serializers` when the audit columns should stay out of the payload.
+- List serializer fields explicitly, or inherit `ExcludeDeleteModelSerializer` / `ExcludeAuditableModelSerializer` from `extensions.serializers` when soft-delete / audit columns should stay out of the payload.
 - Use `get_serializer_class()` when create, update, and read shapes differ.
-- Pass `performed_by=request.user` on auditable writes. The mixins on `extensions.mixins` do this for create, update, and destroy.
+- Auditable writes stamp the bound actor automatically. `JWTAuthenticationMiddleware` sets `request.user`; `AuditActorMiddleware` binds it. Pass `performed_by=` only to override (e.g. `SystemActor` in a job). Sensitive services may still take `performed_by` on their signature.
 - Call `select_related()` and `prefetch_related()` on the viewset queryset when the serializer touches relations.
-- Import filters, pagination, permissions, throttling, validators, and DRF mixins (including `ChoiceListModelMixin` and auditable mixins) from `extensions`. Import nested routers (`ExtendedDefaultRouter`, and so on) from `extensions.routers`. Import choice fields and serializers from `extensions.choice` (`ChoiceModelPermissions` lives on `extensions.permissions`). Import `SystemActor` / `AuditableModel` from `extensions.models`. Inside an app, use relative imports for that app's modules.
+- Import filters, pagination, permissions, throttling, validators, and DRF mixins (including `ChoiceListModelMixin`) from `extensions`. Import nested routers (`ExtendedDefaultRouter`, and so on) from `extensions.routers`. Import choice fields and serializers from `extensions.choice` (`ChoiceModelPermissions` lives on `extensions.permissions`). Import `SystemActor` / `AuditableModel` / `SoftDeleteModel` / `SoftDeleteAuditableModel` from `extensions.models`. Inside an app, use relative imports for that app's modules.
 - Keep a simple create or update in the serializer. Move the function into the app's `services.py` when a task or management command must run the same write. `apps/user/services.py` and `apps/attachment/services.py` are the examples. Reads stay on the viewset queryset.
 
 Import order is standard library, third-party, then this project's packages. Ruff enforces that. See [Ruff](#ruff).
 
 ## Adding a viewset
 
-1. Add the model in the app. Extend `AuditableModel` when the row needs an actor and soft delete.
+1. Add the model in the app. Extend `SoftDeleteAuditableModel` when the row needs stamps and soft delete; use `AuditableModel` or `SoftDeleteModel` alone when only one applies.
 2. Add a read serializer and separate create or update serializers when the write body differs from the response.
 3. Add a `FilterSet` next to the viewset for typed query filters.
 4. Set `queryset`, `permission_classes`, `serializer_class` or `get_serializer_class()`, `filterset_class`, and `pagination_class` on the viewset. There is no global permission default.
@@ -193,7 +193,7 @@ class ExampleViewSet(
     mixins.UpdateModelMixin,
     viewsets.GenericViewSet,
 ):
-    queryset = Example.objects.select_related("owner").all()
+    queryset = Example.objects.alive().select_related("owner")
     permission_classes = [permissions.DjangoModelPermissions]
     filterset_class = ExampleFilter
     pagination_class = pagination.limit_offset_class(maximum_limit=200)
@@ -207,14 +207,9 @@ class ExampleViewSet(
             case _:
                 return ExampleSerializer
 
-    def perform_create(self, serializer):
-        serializer.save(performed_by=self.request.user)
-
-    def perform_update(self, serializer):
-        serializer.save(performed_by=self.request.user)
 ```
 
-`UserViewSet` is the reference for action-specific serializers, queryset scoping, self-service routes, and the avatar presign flow.
+`UserViewSet` is the reference for action-specific serializers, queryset scoping, self-service routes, and the avatar presign flow. Auditable `save()` / `delete()` pick up the request actor from context—no `perform_create`/`perform_update` override needed for stamping.
 
 ## Choice lists
 
@@ -230,33 +225,47 @@ Register enums from the app's `AppConfig.ready` with `apps.shared_kernel.registr
 
 ## Auditable models
 
-`AuditableModel` adds:
+| Base | Columns |
+|------|---------|
+| `AuditableModel` | `created_at/by`, `updated_at/by` |
+| `SoftDeleteModel` | `is_deleted`, `deleted_at/by` |
+| `SoftDeleteAuditableModel` | Both (typical domain row) |
 
-- `created_at`, `created_by`
-- `updated_at`, `updated_by`
-- `is_deleted`, `deleted_at`, `deleted_by`
+`objects` returns **all** rows (including soft-deleted) so shared policies / FK checks see the truth. List and retrieve querysets call `.alive()`; `.dead()` is soft-deleted only. `all_objects` is an unfiltered alias of `objects`.
 
-`objects` hides soft-deleted rows. `all_objects` includes them. `delete(performed_by=...)` sets `is_deleted` and does not remove the row. `QuerySet.delete` and `QuerySet.update` also require `performed_by`.
+Soft delete follows Spring `@SQLDelete`: `delete()` / `restore()` run an `UPDATE` on delete columns only (`deleted_by` is the delete actor). They do **not** go through `AuditableModel.save`, so `updated_by` / `updated_at` stay as last content write.
+
+`QuerySet.update` / `create` / `bulk_*` on auditable managers stamp the actor the same way as `save()`.
+
+Actor resolution: explicit `performed_by=` wins; otherwise `require_actor()` from the bound context (HTTP middleware or `bind_actor` in a job). Unbound writes raise.
 
 ```python
-serializer.save(performed_by=request.user)
-instance.delete(performed_by=request.user)
-Model.objects.create(..., performed_by=request.user)
+from extensions.audit.context import bind_actor
+
+# HTTP — AuditActorMiddleware already bound request.user
+serializer.save()
+instance.delete()
+
+# Job / migrate
+with bind_actor(SystemActor("user", "ensure-root-user")):
+    user.save()
+# or pass the SystemActor explicitly: user.save(performed_by=SystemActor(...))
 ```
 
-`save()` stamps `created_by` when it is empty and `updated_by` on later writes, unless the row is being soft-deleted. A custom serializer `create()` or `update()` must pop `performed_by` and pass it into `save()` or `objects.create()`.
+`AuditableModel.save()` stamps `created_by` when empty and `updated_by` on later writes. Soft delete does not call `save()`. Custom serializer `create()` / `update()` that call `save()` do not need to thread `performed_by` unless overriding the actor.
 
 | Serializer base | What the client sees |
 |-----------------|----------------------|
-| `AuditableModelSerializer` | Audit fields, read-only |
 | `ExcludeDeleteModelSerializer` | Hides `is_deleted`, `deleted_at`, `deleted_by` |
-| `ExcludeAuditableModelSerializer` | Hides the audit fields and the soft-delete fields |
+| `ExcludeAuditableModelSerializer` | Hides soft-delete and audit stamp fields |
 
-`User` extends `AuditableModel`. `username` is unique only while `is_deleted` is false (`uq_user_username_when_active`), so a soft-deleted login can be registered again. A non-empty email is unique, case-insensitively, on the same condition (`uq_user_email_ci_when_set`). `auth.E003` is silenced because Django's check ignores a unique constraint that has a condition, while `ModelBackend` looks users up through `User.objects`. The user API has no destroy action. A user actor is stored as `str(user.id)`; a system actor is stored as `system:{app}:{action}`.
+Opt-in readable actor labels: `Model.objects.annotate_actors()` → `created_by_name`, etc.
+
+`User` extends `SoftDeleteAuditableModel`. `username` is unique only while `is_deleted` is false (`uq_user_username_when_active`), so a soft-deleted login can be registered again. A non-empty email is unique, case-insensitively, on the same condition (`uq_user_email_ci_when_set`). `auth.E003` is silenced because Django's check ignores a unique constraint that has a condition, while `ModelBackend` looks users up through `User.objects`. The user API has no destroy action. A user actor is stored as `str(user.id)`; a system actor is stored as `system:{app}:{action}`.
 
 ### System actor
 
-Jobs and `post_migrate` have no request user. Pass a `SystemActor(app, action)` from `extensions.models`. The stored value is `system:{app}:{action}`.
+Jobs and `post_migrate` have no request user. `bind_actor(SystemActor(...))` at the task entry, or pass `performed_by=SystemActor(...)` into the write. The stored value is `system:{app}:{action}`.
 
 | Call site | Actor |
 |-----------|--------|
@@ -404,7 +413,7 @@ The Docker image runs `compilemessages`. On Windows, install gettext with `winge
 
 ### Time zone
 
-`TIME_ZONE` is `Asia/Ho_Chi_Minh` and `USE_TZ` is on. Values are stored in UTC. API datetimes are ISO 8601. Use `django.utils.timezone.now` for the current instant. Use `datetime.timedelta` for a fixed duration and `dateutil.relativedelta` for calendar months.
+`TIME_ZONE` is `Asia/Ho_Chi_Minh` and `USE_TZ` is on. Values are stored in UTC. API datetimes are ISO 8601. Use `extensions.time.clock.now()` for the current instant (`extensions.models.DateTimeField` `auto_now` / `auto_now_add` call that clock). Use `datetime.timedelta` for a fixed duration and `dateutil.relativedelta` for calendar months.
 
 ## Ruff
 

@@ -7,13 +7,11 @@ from urllib.parse import parse_qs
 
 import orjson
 from asgiref.sync import iscoroutinefunction, markcoroutinefunction
-from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.urls import Resolver404, resolve
 from django.views.generic import RedirectView
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.permissions import SAFE_METHODS
-from rest_framework_simplejwt.tokens import AccessToken
 
 from extensions import viewsets
 from utils.log import LOG_DIR, LOG_OPTS, LogLevel, logger
@@ -194,12 +192,8 @@ class LoggingMiddleware:
         return {name: value for name in _CORRELATION_HEADERS if (value := headers.get(name))}
 
     def _extract_username(self, request) -> str | None:
-        username = None
         with contextlib.suppress(Exception):
-            username = request.user.username
-        if not username and (auth_header := request.headers.get("authorization")):
-            __, raw_token = auth_header.split(" ")
-            with contextlib.suppress(Exception):
-                token = AccessToken(raw_token)
-                username = token[settings.SIMPLE_JWT["USERNAME_CLAIM"]]
-        return username
+            user = request.user
+            if getattr(user, "is_authenticated", False):
+                return user.username
+        return None

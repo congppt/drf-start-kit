@@ -45,7 +45,6 @@ from rest_framework.relations import StringRelatedField
 from rest_framework.serializers import ListSerializer, Serializer
 
 from ..audit.serializers import (
-    AuditableModelSerializer,
     ExcludeAuditableModelSerializer,
     ExcludeDeleteModelSerializer,
 )
@@ -61,7 +60,6 @@ from ..relations import ManyRelatedField, PrimaryKeyRelatedField, SlugRelatedFie
 from .model import ModelSerializer
 
 __all__ = [
-    "AuditableModelSerializer",
     "BaseChoiceSerializer",
     "BatchItemHierarchySerializer",
     "BigIntegerField",
