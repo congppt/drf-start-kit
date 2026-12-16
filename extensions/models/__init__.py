@@ -11,10 +11,12 @@ from django.db.models import (
     BinaryField,
     BooleanField,
     CharField,
-    CommaSeparatedIntegerField,
+    CheckConstraint,
+    Choices,
     DateField,
     DateTimeField,
     DecimalField,
+    Deferrable,
     DurationField,
     EmailField,
     Field,
@@ -25,13 +27,12 @@ from django.db.models import (
     GeneratedField,
     GenericIPAddressField,
     ImageField,
+    Index,
     IntegerChoices,
     IntegerField,
-    IPAddressField,
     JSONField,
     ManyToManyField,
     Model,
-    NullBooleanField,
     OneToOneField,
     PositiveBigIntegerField,
     PositiveIntegerField,
@@ -42,18 +43,19 @@ from django.db.models import (
     TextChoices,
     TextField,
     TimeField,
+    UniqueConstraint,
     URLField,
     UUIDField,
 )
+from extensions.hierarchy.models import HierarchyMixin
 
-from ..choice import TextChoiceField
+from ..choice.fields import TextChoiceField
 from ..sequence import (
     BigSequenceField,
     PrefixedSequenceField,
     SequenceField,
     SmallSequenceField,
 )
-from extensions.hierarchy import HierarchyMixin
 
 __all__ = [
     "CASCADE",
@@ -69,10 +71,12 @@ __all__ = [
     "BinaryField",
     "BooleanField",
     "CharField",
-    "CommaSeparatedIntegerField",
+    "CheckConstraint",
+    "Choices",
     "DateField",
     "DateTimeField",
     "DecimalField",
+    "Deferrable",
     "DurationField",
     "EmailField",
     "Field",
@@ -84,13 +88,12 @@ __all__ = [
     "GenericIPAddressField",
     "HierarchyMixin",
     "ImageField",
+    "Index",
     "IntegerField",
     "IntegerChoices",
-    "IPAddressField",
     "JSONField",
     "ManyToManyField",
     "Model",
-    "NullBooleanField",
     "OneToOneField",
     "PositiveBigIntegerField",
     "PositiveIntegerField",
@@ -105,6 +108,7 @@ __all__ = [
     "TextChoices",
     "TextField",
     "TimeField",
+    "UniqueConstraint",
     "URLField",
     "UUIDField",
 ]

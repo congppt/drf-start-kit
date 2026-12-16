@@ -1,6 +1,5 @@
-from django.db import models
 from django.utils.translation import gettext_lazy as _
-
+from extensions import models
 from utils.log import LogLevel as LogLevelNo
 
 

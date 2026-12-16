@@ -17,9 +17,8 @@ import mimetypes
 from collections.abc import Sequence
 
 from django.utils.translation import gettext_lazy as _
-from rest_framework import serializers
-
-from extensions import validators
+from extensions import serializers, validators
+from extensions.exceptions.presentation import ValidationError
 from integrations.minio import minio
 
 from . import models, services
@@ -159,16 +158,16 @@ class FileAssetInputSerializer(FilePolicyMixin, serializers.Serializer):
     def validate_file(self, value: models.FileAsset):
         request = self.context["request"]
         if value.owner != request.user.username or value.is_public != self.is_public:
-            raise serializers.ValidationError(_("Please choose a file that you uploaded."))
+            raise ValidationError(_("Please choose a file that you uploaded."))
         self.check_file(value.name)
 
         file_stat = minio.stat(value.id, is_public=self.is_public)
         if not file_stat:
-            raise serializers.ValidationError(_("We could not find the uploaded file."))
+            raise ValidationError(_("We could not find the uploaded file."))
         if file_stat.size != value.size:
-            raise serializers.ValidationError(_("The uploaded file is invalid. Please upload it again."))
+            raise ValidationError(_("The uploaded file is invalid. Please upload it again."))
         if file_stat.content_type != value.content_type:
-            raise serializers.ValidationError(_("This file type is not supported. Please upload another file."))
+            raise ValidationError(_("This file type is not supported. Please upload another file."))
         return value
 
 
@@ -187,7 +186,7 @@ class FileAttachmentInputSerializer(FileAssetInputSerializer):
         if attachment and (
             attachment.content_object != self.instance or attachment.field_name != self.attachment_field_name
         ):
-            raise serializers.ValidationError(_("This file is already attached to another record."))
+            raise ValidationError(_("This file is already attached to another record."))
         return super().validate_file(value)
 
 

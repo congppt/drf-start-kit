@@ -1,6 +1,6 @@
 from urllib.parse import urlencode
 
-from rest_framework import serializers
+from extensions import serializers
 
 from .models import Notification
 

@@ -7,7 +7,7 @@ from rest_framework.fields import CharField
 from extensions.bulk_insert.errors import BulkValidateFn
 from extensions.bulk_insert.serializers import BulkInsertSerializer
 from extensions.bulk_insert.values import none_if_blank, normalize_bulk_key
-from extensions.hierarchy import HierarchySerializer
+from extensions.hierarchy.serializers import HierarchySerializer
 from extensions.relations import ManyRelatedField
 from extensions.serializers.model import ModelSerializer
 
@@ -93,7 +93,7 @@ class BatchItemHierarchySerializer(HierarchySerializer):
     Declares request fields normally so subclasses override via the usual DRF
     pattern::
 
-        from extensions.bulk_insert.hierarchy import (
+        from extensions.serializers import (
             BatchItemHierarchySerializer,
             BulkInsertHierarchySerializer,
         )
@@ -113,7 +113,7 @@ class BatchItemHierarchySerializer(HierarchySerializer):
 
     Batch-only rules live on :class:`BulkInsertHierarchySerializer`.
     Single-row parent invariants come from
-    :class:`~extensions.hierarchy.HierarchySerializer`.
+    :class:`~extensions.serializers.HierarchySerializer`.
     """
 
     virtual_id = CharField()

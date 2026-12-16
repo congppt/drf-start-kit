@@ -1,11 +1,13 @@
 """Project serializer facade — prefer this over ``rest_framework.serializers``.
 
-Includes custom relations, choice serializers, bulk/hierarchy types, and
-presentation ``ValidationError``. Omit Hyperlink / ``ReadOnlyField`` /
-``SkipField`` — use ``read_only=True`` on the concrete field instead.
+Includes custom relations, choice serializers, and bulk/hierarchy types.
+``ValidationError`` lives in ``extensions.exceptions.presentation`` — do not
+re-export it here. Omit Hyperlink / ``ReadOnlyField`` / ``SkipField`` — use
+``read_only=True`` on the concrete field instead.
 
-Internal bulk/hierarchy modules import ``extensions.serializers.model`` (and
-stock DRF symbols) so this package can re-export them without a cycle.
+Internal modules import ``extensions.serializers.model`` /
+``extensions.hierarchy.serializers`` (deep) so this package can re-export
+without a cycle.
 """
 
 from rest_framework.fields import (
@@ -41,8 +43,6 @@ from rest_framework.fields import (
 )
 from rest_framework.relations import StringRelatedField
 from rest_framework.serializers import ListSerializer, Serializer
-
-from extensions.exceptions.presentation import ValidationError
 
 from ..bulk_insert.hierarchy.fields import VirtualParentField, parent_lookup_field
 from ..bulk_insert.hierarchy.serializers import (
@@ -98,7 +98,6 @@ __all__ = [
     "TimeField",
     "URLField",
     "UUIDField",
-    "ValidationError",
     "VirtualParentField",
     "parent_lookup_field",
 ]

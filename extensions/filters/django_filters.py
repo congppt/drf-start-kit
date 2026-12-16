@@ -1,8 +1,9 @@
 from typing import override
 
+from djangorestframework_camel_case.util import underscoreize
+
 import django_filters.rest_framework as filters
 from django_filters import utils
-from djangorestframework_camel_case.util import underscoreize
 
 
 class DjangoFilterBackend(filters.DjangoFilterBackend):

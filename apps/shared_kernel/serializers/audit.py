@@ -1,6 +1,8 @@
 from contextlib import contextmanager
 
-from rest_framework import serializers
+from rest_framework.serializers import model_meta, raise_errors_on_nested_writes
+
+from extensions import serializers
 
 
 class AuditableModelSerializer(serializers.ModelSerializer):
@@ -77,8 +79,8 @@ class AuditableModelSerializer(serializers.ModelSerializer):
 
     def update(self, instance, validated_data):
         performed_by = validated_data.pop("performed_by")
-        serializers.raise_errors_on_nested_writes("update", self, validated_data)
-        info = serializers.model_meta.get_field_info(instance)
+        raise_errors_on_nested_writes("update", self, validated_data)
+        info = model_meta.get_field_info(instance)
 
         m2m_fields = []
         for attr, value in validated_data.items():

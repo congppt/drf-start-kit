@@ -17,6 +17,8 @@ class BulkInsertSerializer(ListSerializer):
     Resource code subclasses this and sets ``bulk_validators`` — the child item
     serializer only points ``Meta.list_serializer_class`` here::
 
+        from extensions.serializers import BulkInsertSerializer, ModelSerializer
+
         class BulkInsertRowSerializer(BulkInsertSerializer):
             bulk_validators = (validate_duplicate_uniques,)
 

@@ -1,6 +1,5 @@
 from django.http import JsonResponse
-
-from extensions.choice import BaseChoiceSerializer
+from extensions import serializers
 from extensions.middlewares import log
 
 from .health import all_readiness_checks, probe_response, run_checks
@@ -21,5 +20,8 @@ def readiness(_request):
 def choices(_request):
     """Every registered enum as ``[{value, label, color}]``, labels in the request's language."""
     return JsonResponse(
-        {key: BaseChoiceSerializer(members, many=True).data for key, members in registered_choices().items()}
+        {
+            key: serializers.BaseChoiceSerializer(members, many=True).data
+            for key, members in registered_choices().items()
+        }
     )

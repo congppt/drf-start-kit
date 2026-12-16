@@ -1,12 +1,11 @@
+from apps.shared_kernel.models import audit
 from django.contrib.auth.hashers import acheck_password, check_password
 from django.contrib.auth.models import AbstractUser
 from django.contrib.auth.models import UserManager as BaseUserManager
 from django.contrib.auth.validators import UnicodeUsernameValidator
-from django.db import models
-from django.db.models.functions import Lower
 from django.utils.translation import gettext_lazy as _
-
-from apps.shared_kernel.models import audit
+from extensions import models
+from extensions.models import expressions
 
 _SYS_CREATE_SUPERUSER = audit.SystemActor("user", "create-superuser")
 _SYS_UPGRADE_PASSWORD = audit.SystemActor("user", "upgrade-password")
@@ -67,18 +66,18 @@ class User(audit.AuditableModel, AbstractUser):
         constraints = [
             models.UniqueConstraint(
                 fields=["username"],
-                condition=models.Q(is_deleted=False),
+                condition=expressions.Q(is_deleted=False),
                 name="uq_user_username_when_active",
                 violation_error_message=_("A user with that username already exists."),
             ),
             models.UniqueConstraint(
-                Lower("email"),
-                condition=models.Q(is_deleted=False) & ~models.Q(email=""),
+                expressions.Lower("email"),
+                condition=expressions.Q(is_deleted=False) & ~expressions.Q(email=""),
                 name="uq_user_email_ci_when_set",
             ),
             models.UniqueConstraint(
             fields=["avatar"],
-            condition=models.Q(avatar__isnull=False),
+            condition=expressions.Q(avatar__isnull=False),
             name="uq_user_avatar",
             ),
         ]

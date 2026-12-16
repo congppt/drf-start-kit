@@ -1,19 +1,19 @@
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 
-from django.db import transaction
-from django.db.models import Q
 from apps.identity import defaults
 from apps.identity.models import Group, Permission
 from apps.user.models import User
+from django.db import transaction
+from extensions.models import expressions
 
 
 def _permission_pks_by_qualified_codename(codenames: frozenset[str]) -> dict[str, int]:
     if not codenames:
         return {}
-    query = Q()
+    query = expressions.Q()
     for qualified in codenames:
         app_label, codename = qualified.split(".", 1)
-        query |= Q(content_type__app_label=app_label, codename=codename)
+        query |= expressions.Q(content_type__app_label=app_label, codename=codename)
 
     rows = Permission.objects.filter(query).values("pk", "codename", "content_type__app_label")
     by_qualified = {

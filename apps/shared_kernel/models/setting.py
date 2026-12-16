@@ -1,4 +1,4 @@
-from django.db import models
+from extensions import models
 
 
 class SystemSetting(models.Model):

@@ -1,16 +1,16 @@
-from rest_framework.mixins import CreateModelMixin, DestroyModelMixin, UpdateModelMixin
+from extensions import mixins
 
 
-class CreateAuditableModelMixin(CreateModelMixin):
+class CreateAuditableModelMixin(mixins.CreateModelMixin):
     def perform_create(self, serializer):
         serializer.save(performed_by=self.request.user)
 
 
-class UpdateAuditableModelMixin(UpdateModelMixin):
+class UpdateAuditableModelMixin(mixins.UpdateModelMixin):
     def perform_update(self, serializer):
         serializer.save(performed_by=self.request.user)
 
 
-class DestroyAuditableModelMixin(DestroyModelMixin):
+class DestroyAuditableModelMixin(mixins.DestroyModelMixin):
     def perform_destroy(self, instance):
         instance.delete(performed_by=self.request.user)

@@ -1,8 +1,6 @@
-from django.db import models
-from django.utils.translation import gettext_lazy as _
-
-from extensions.choice import TextChoiceField
 from apps.user.models import User
+from django.utils.translation import gettext_lazy as _
+from extensions import models
 
 
 class NotificationCategory(models.TextChoices):
@@ -20,7 +18,9 @@ class NotificationCategory(models.TextChoices):
 
 
 class Notification(models.Model):
-    category = TextChoiceField(choices=NotificationCategory.choices, default=NotificationCategory.NORMAL)
+    category = models.TextChoiceField(
+        choices=NotificationCategory.choices, default=NotificationCategory.NORMAL
+    )
     message = models.TextField()
     path = models.CharField(max_length=255, null=True)
     args = models.JSONField(default=dict)

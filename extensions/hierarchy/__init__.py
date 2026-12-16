@@ -1,7 +1,5 @@
-from .models import HierarchyMixin
-from .serializers import HierarchySerializer
+"""Hierarchy primitives.
 
-__all__ = [
-    "HierarchyMixin",
-    "HierarchySerializer",
-]
+Import ``HierarchyMixin`` from ``extensions.models`` and
+``HierarchySerializer`` from ``extensions.serializers``.
+"""

@@ -1,17 +1,15 @@
-from django.contrib.auth import password_validation
-from django.db import transaction
-from django.utils.translation import gettext_lazy as _
-from rest_framework import serializers
-
 from apps.attachment.models import FileAsset, UploadStatus
 from apps.attachment.serializers import FileAssetInputSerializer, FilePresignedUploadSerializer
 from apps.attachment.services import delete_asset, get_asset_url
-from extensions import validators
-from extensions.choice import BaseChoiceSerializer
 from apps.identity.models import Group
 from apps.identity.serializers import PermissionSerializer
 from apps.identity.services import blacklist_outstanding_refresh_tokens
 from apps.shared_kernel.serializers import ExcludeDeleteModelSerializer
+from django.contrib.auth import password_validation
+from django.db import transaction
+from django.utils.translation import gettext_lazy as _
+from extensions import serializers, validators
+from extensions.exceptions.presentation import ValidationError
 
 from .models import User
 
@@ -26,7 +24,7 @@ class UserPreferencesSerializer(serializers.Serializer):
 
 class UserSerializer(ExcludeDeleteModelSerializer):
     avatar_url = serializers.SerializerMethodField()
-    groups = BaseChoiceSerializer(many=True, read_only=True)
+    groups = serializers.BaseChoiceSerializer(many=True, read_only=True)
     preferences = UserPreferencesSerializer(required=False)
 
     class Meta:
@@ -55,7 +53,7 @@ class UserUpdateSerializer(serializers.ModelSerializer):
         if self.instance is not None:
             qs = qs.exclude(pk=self.instance.pk)
         if qs.exists():
-            raise serializers.ValidationError(_("A user with that email already exists."))
+            raise ValidationError(_("A user with that email already exists."))
         return value
 
     def update(self, instance: User, validated_data: dict):
@@ -79,7 +77,7 @@ class UserCreateSerializer(UserUpdateSerializer):
 
     def validate_username(self, value: str):
         if User.objects.filter(username=value).exists():
-            raise serializers.ValidationError(_("A user with that username already exists."))
+            raise ValidationError(_("A user with that username already exists."))
         return value
 
     def create(self, validated_data: dict):
@@ -103,7 +101,7 @@ class UserSelfUpdateSerializer(UserUpdateSerializer):
 
     def validate_avatar(self, value: FileAsset):
         if value.attachments.exists() or User.all_objects.filter(avatar=value).exclude(pk=self.instance.pk).exists():
-            raise serializers.ValidationError(_("This file is already attached to another record."))
+            raise ValidationError(_("This file is already attached to another record."))
         return UserAvatarInputSerializer(context=self.context).validate_file(value)
 
     def update(self, instance: User, validated_data: dict):
@@ -142,12 +140,12 @@ class PasswordSelfChangeSerializer(PasswordChangeSerializer):
 
     def validate_old_password(self, value: str):
         if not self.context["request"].user.check_password(value):
-            raise serializers.ValidationError(_("The current password is incorrect."))
+            raise ValidationError(_("The current password is incorrect."))
         return value
 
     def validate(self, attrs: dict):
         if attrs["new_password"] == attrs["old_password"]:
-            raise serializers.ValidationError(_("The new password must be different from the current password."))
+            raise ValidationError(_("The new password must be different from the current password."))
         return attrs
 
 

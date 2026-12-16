@@ -1,6 +1,9 @@
-"""Re-exports for common ORM query expressions, aggregates, and DB functions.
+"""ORM expressions, aggregates, and DB functions (not only queryset filters).
 
-Postgres-only aggregates come from ``django.contrib.postgres.aggregates``.
+Prefer ``extensions.models.expressions`` over scattering
+``django.db.models`` / ``django.db.models.functions`` /
+``django.contrib.postgres.aggregates`` imports. Postgres-only aggregates come
+from ``django.contrib.postgres.aggregates``.
 """
 
 from django.contrib.postgres.aggregates import ArrayAgg, JSONBAgg, StringAgg

@@ -2,10 +2,10 @@ from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
-from django.db.models import Q
-from extensions import filters, mixins, pagination, permissions, throttling, viewsets
 from apps.identity.models import Group, Permission
 from apps.shared_kernel.mixins import CreateAuditableModelMixin, UpdateAuditableModelMixin
+from extensions import filters, mixins, pagination, permissions, throttling, viewsets
+from extensions.models import expressions
 
 from . import serializers
 from .models import User
@@ -63,7 +63,7 @@ class UserViewSet(
         instance = request.user
         instance_perms = (
             Permission.objects.select_related("content_type")
-            .filter(Q(user=instance) | Q(group__user=instance))
+            .filter(expressions.Q(user=instance) | expressions.Q(group__user=instance))
             .distinct()
         )
         serializer = self.get_serializer({"user": instance, "permissions": instance_perms})

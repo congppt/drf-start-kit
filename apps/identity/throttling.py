@@ -1,11 +1,12 @@
 import contextlib
 
-from django.conf import settings
-from rest_framework.throttling import SimpleRateThrottle
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from django.conf import settings
+from extensions import throttling
 
-class AuthThrottle(SimpleRateThrottle):
+
+class AuthThrottle(throttling.SimpleRateThrottle):
     rate = "10/minute"
     scope = "auth"
 
@@ -19,7 +20,7 @@ class AuthThrottle(SimpleRateThrottle):
         }
 
 
-class ReAuthThrottle(SimpleRateThrottle):
+class ReAuthThrottle(throttling.SimpleRateThrottle):
     rate = "5/minute"
     scope = "reauth"
 
