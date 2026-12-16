@@ -2,7 +2,7 @@ from django.db import models
 from django.utils.translation import gettext_lazy as _
 
 from extensions.choice import TextChoiceField
-from user.models import User
+from apps.user.models import User
 
 
 class NotificationCategory(models.TextChoices):

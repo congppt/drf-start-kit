@@ -3,15 +3,15 @@ from django.db import transaction
 from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 
-from attachment.models import FileAsset, UploadStatus
-from attachment.serializers import FileAssetInputSerializer, FilePresignedUploadSerializer
-from attachment.services import delete_asset, get_asset_url
+from apps.attachment.models import FileAsset, UploadStatus
+from apps.attachment.serializers import FileAssetInputSerializer, FilePresignedUploadSerializer
+from apps.attachment.services import delete_asset, get_asset_url
 from extensions import validators
 from extensions.choice import BaseChoiceSerializer
-from identity.models import Group
-from identity.serializers import PermissionSerializer
-from identity.services import blacklist_outstanding_refresh_tokens
-from shared_kernel.serializers import ExcludeDeleteModelSerializer
+from apps.identity.models import Group
+from apps.identity.serializers import PermissionSerializer
+from apps.identity.services import blacklist_outstanding_refresh_tokens
+from apps.shared_kernel.serializers import ExcludeDeleteModelSerializer
 
 from .models import User
 

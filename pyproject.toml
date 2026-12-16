@@ -25,16 +25,11 @@ dependencies = [
 line-length = 120
 target-version = "py313"
 src = [
-    "attachment",
+    "apps",
     "config",
     "extensions",
     "i18n",
-    "identity",
     "integrations",
-    "journal",
-    "notification",
-    "shared_kernel",
-    "user",
     "utils",
 ]
 
@@ -44,17 +39,12 @@ select = ["I"]
 [tool.ruff.lint.isort]
 known-third-party = ["minio"]
 known-first-party = [
-    "attachment",
+    "apps",
     "config",
     "env",
     "extensions",
     "i18n",
-    "identity",
     "integrations",
-    "journal",
-    "notification",
-    "shared_kernel",
-    "user",
     "utils",
 ]
 

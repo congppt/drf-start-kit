@@ -3,7 +3,7 @@ from django.apps import AppConfig
 
 class IdentityConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
-    name = "identity"
+    name = "apps.identity"
 
     def ready(self):
         from django.db.models.signals import post_migrate
@@ -14,7 +14,7 @@ class IdentityConfig(AppConfig):
 def _ensure_default_groups_on_migrate(sender, using, **kwargs):
     if using != "default":
         return
-    from identity.services import ensure_default_groups
+    from apps.identity.services import ensure_default_groups
 
     ensure_default_groups()
-
+

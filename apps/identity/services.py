@@ -2,9 +2,9 @@ from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, Ou
 
 from django.db import transaction
 from django.db.models import Q
-from identity import defaults
-from identity.models import Group, Permission
-from user.models import User
+from apps.identity import defaults
+from apps.identity.models import Group, Permission
+from apps.user.models import User
 
 
 def _permission_pks_by_qualified_codename(codenames: frozenset[str]) -> dict[str, int]:

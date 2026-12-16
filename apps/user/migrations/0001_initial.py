@@ -4,7 +4,7 @@ import django.contrib.auth.validators
 import django.db.models.deletion
 import django.db.models.functions.text
 import django.utils.timezone
-import user.models
+import apps.user.models
 from django.db import migrations, models
 
 
@@ -53,7 +53,7 @@ class Migration(migrations.Migration):
                 'constraints': [models.UniqueConstraint(condition=models.Q(('is_deleted', False)), fields=('username',), name='uq_user_username_when_active', violation_error_message='A user with that username already exists.'), models.UniqueConstraint(django.db.models.functions.text.Lower('email'), condition=models.Q(('email', ''), _negated=True), name='uq_user_email_ci_when_set'), models.UniqueConstraint(condition=models.Q(('avatar__isnull', False)), fields=('avatar',), name='uq_user_avatar')],
             },
             managers=[
-                ('objects', user.models._UserManager()),
+                ('objects', apps.user.models._UserManager()),
             ],
         ),
     ]

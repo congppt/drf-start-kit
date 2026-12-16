@@ -4,8 +4,8 @@ from rest_framework.response import Response
 
 from django.db.models import Q
 from extensions import filters, mixins, pagination, permissions, throttling, viewsets
-from identity.models import Group, Permission
-from shared_kernel.mixins import CreateAuditableModelMixin, UpdateAuditableModelMixin
+from apps.identity.models import Group, Permission
+from apps.shared_kernel.mixins import CreateAuditableModelMixin, UpdateAuditableModelMixin
 
 from . import serializers
 from .models import User

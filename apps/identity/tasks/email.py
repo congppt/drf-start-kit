@@ -6,7 +6,7 @@ from django.utils.translation import gettext as _
 from huey.contrib import djhuey
 
 from integrations.email import send_templated_email
-from user.models import User
+from apps.user.models import User
 from utils.log import logger
 
 

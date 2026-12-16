@@ -6,7 +6,7 @@ from django.db import models
 from django.db.models.functions import Lower
 from django.utils.translation import gettext_lazy as _
 
-from shared_kernel.models import audit
+from apps.shared_kernel.models import audit
 
 _SYS_CREATE_SUPERUSER = audit.SystemActor("user", "create-superuser")
 _SYS_UPGRADE_PASSWORD = audit.SystemActor("user", "upgrade-password")

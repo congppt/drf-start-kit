@@ -11,8 +11,8 @@ from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
 from extensions import validators
-from shared_kernel.models.audit import SystemActor
-from user.models import User
+from apps.shared_kernel.models.audit import SystemActor
+from apps.user.models import User
 
 from . import models, services
 from .tasks import email

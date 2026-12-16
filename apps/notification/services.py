@@ -1,6 +1,6 @@
 from django.utils import timezone
 
-from user.models import User
+from apps.user.models import User
 
 from .models import Notification
 

@@ -54,12 +54,12 @@ INSTALLED_APPS = [
     "drf_spectacular",
     # 'django.contrib.admin', # not available for JWT auth
     # Apps
-    "shared_kernel",
-    "attachment", # optional app for storing files
-    # "journal", # optional app for querying logs
-    "user",
-    "identity",
-    "notification",
+    "apps.shared_kernel",
+    "apps.attachment",  # optional app for storing files
+    # "apps.journal",  # optional app for querying logs
+    "apps.user",
+    "apps.identity",
+    "apps.notification",
 ]
 
 REST_FRAMEWORK = {
@@ -164,7 +164,7 @@ DATABASES = {
 
 HUEY = build_huey_config(env.DB_URL, huey_workers=env.HUEY_WORKERS)
 
-DATABASE_ROUTERS = ["journal.db_router.LogDBRouter"] if "journal" in INSTALLED_APPS else []
+DATABASE_ROUTERS = ["apps.journal.db_router.LogDBRouter"] if "apps.journal" in INSTALLED_APPS else []
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
@@ -179,7 +179,7 @@ CACHES = {
 }
 
 SIMPLE_JWT = {
-    "TOKEN_OBTAIN_SERIALIZER": "identity.serializers.TokenSerializer",
+    "TOKEN_OBTAIN_SERIALIZER": "apps.identity.serializers.TokenSerializer",
     "ACCESS_TOKEN_LIFETIME": timedelta(days=30) if DEBUG else timedelta(minutes=5),
     "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
     "ROTATE_REFRESH_TOKENS": True,
