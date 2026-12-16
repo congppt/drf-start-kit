@@ -1,4 +1,13 @@
-from rest_framework.exceptions import ValidationError
+"""Project serializer facade — prefer this over ``rest_framework.serializers``.
+
+Includes custom relations, choice serializers, bulk/hierarchy types, and
+presentation ``ValidationError``. Omit Hyperlink / ``ReadOnlyField`` /
+``SkipField`` — use ``read_only=True`` on the concrete field instead.
+
+Internal bulk/hierarchy modules import ``extensions.serializers.model`` (and
+stock DRF symbols) so this package can re-export them without a cycle.
+"""
+
 from rest_framework.fields import (
     BigIntegerField,
     BooleanField,
@@ -23,7 +32,6 @@ from rest_framework.fields import (
     ListField,
     ModelField,
     MultipleChoiceField,
-    ReadOnlyField,
     RegexField,
     SerializerMethodField,
     SlugField,
@@ -31,21 +39,29 @@ from rest_framework.fields import (
     URLField,
     UUIDField,
 )
-from rest_framework.relations import (
-    HyperlinkedIdentityField,
-    HyperlinkedRelatedField,
-    StringRelatedField,
-)
+from rest_framework.relations import StringRelatedField
 from rest_framework.serializers import ListSerializer, Serializer
 
+from extensions.exceptions.presentation import ValidationError
+
+from ..bulk_insert.hierarchy.fields import VirtualParentField, parent_lookup_field
+from ..bulk_insert.hierarchy.serializers import (
+    BatchItemHierarchySerializer,
+    BulkInsertHierarchySerializer,
+)
+from ..bulk_insert.serializers import BulkInsertSerializer
 from ..choice import BaseChoiceSerializer, ChoiceSerializer
+from ..hierarchy.serializers import HierarchySerializer
 from ..relations import ManyRelatedField, PrimaryKeyRelatedField, SlugRelatedField
 from .model import ModelSerializer
 
 __all__ = [
     "BaseChoiceSerializer",
+    "BatchItemHierarchySerializer",
     "BigIntegerField",
     "BooleanField",
+    "BulkInsertHierarchySerializer",
+    "BulkInsertSerializer",
     "CharField",
     "ChoiceField",
     "ChoiceSerializer",
@@ -60,9 +76,8 @@ __all__ = [
     "FilePathField",
     "FloatField",
     "HiddenField",
+    "HierarchySerializer",
     "HStoreField",
-    "HyperlinkedIdentityField",
-    "HyperlinkedRelatedField",
     "ImageField",
     "IntegerField",
     "IPAddressField",
@@ -74,7 +89,6 @@ __all__ = [
     "ModelSerializer",
     "MultipleChoiceField",
     "PrimaryKeyRelatedField",
-    "ReadOnlyField",
     "RegexField",
     "Serializer",
     "SerializerMethodField",
@@ -85,4 +99,6 @@ __all__ = [
     "URLField",
     "UUIDField",
     "ValidationError",
+    "VirtualParentField",
+    "parent_lookup_field",
 ]

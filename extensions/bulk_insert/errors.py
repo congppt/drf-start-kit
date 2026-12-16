@@ -3,11 +3,11 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 
 from rest_framework.exceptions import ValidationError
+from rest_framework.serializers import Serializer
 from rest_framework.settings import api_settings
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.utils.translation import gettext as _
-from extensions.serializers import Serializer
 
 BulkValidateFn = Callable[[Serializer, list], None]
 BulkErrorList = list[dict[str, list[str]]]

@@ -5,7 +5,7 @@ from typing import Any, override
 from rest_framework.exceptions import ValidationError
 
 from django.utils.translation import gettext as _
-from extensions.serializers import ModelSerializer
+from extensions.serializers.model import ModelSerializer
 
 from .models import HierarchyMixin
 

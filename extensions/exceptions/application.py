@@ -1,9 +1,9 @@
 """Application-layer errors for services / features / use cases.
 
 No Django REST framework imports — keep the application layer clean.
-No HTTP ``status_code`` here: register status via :func:`register_problem`
-in ``AppConfig.ready`` (defaults for Conflict/Forbidden/NotFound are seeded
-in :mod:`extensions.exceptions.handler`).
+No HTTP ``status_code`` here: register status via
+:func:`extensions.exceptions.handler.register_problem` in ``AppConfig.ready``
+(defaults for Conflict/Forbidden/NotFound are seeded in that module).
 """
 
 from __future__ import annotations
@@ -22,7 +22,8 @@ class ApplicationError(Exception):
 
         raise OutOfStock("Only 2 left", errors={"quantity": ["Exceeds stock"]})
 
-    Or :func:`application_error_class` + :func:`register_problem`.
+    Or :func:`application_error_class` +
+    :func:`extensions.exceptions.handler.register_problem`.
     """
 
     type_slug: ClassVar[str] = "about:blank"
@@ -40,8 +41,9 @@ _APPLICATION_ERROR_CACHE: dict[str, type[ApplicationError]] = {}
 def application_error_class(slug: str, title: str) -> type[ApplicationError]:
     """Build (and cache) an ``ApplicationError`` subclass for a business module.
 
-    Does not set HTTP status — call :func:`extensions.exceptions.register_problem`
-    from app wiring, or subclass :class:`Conflict` / :class:`Forbidden`.
+    Does not set HTTP status — call
+    :func:`extensions.exceptions.handler.register_problem` from app wiring,
+    or subclass :class:`Conflict` / :class:`Forbidden`.
     """
     cached = _APPLICATION_ERROR_CACHE.get(slug)
     if cached is not None:

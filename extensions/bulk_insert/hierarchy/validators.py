@@ -3,9 +3,11 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+from rest_framework.serializers import Serializer
+
 from django.utils.translation import gettext as _
-from extensions.serializers import ModelSerializer, Serializer
 from extensions.sequence import PrefixedSequenceField
+from extensions.serializers.model import ModelSerializer
 
 from ..errors import (
     BulkErrorList,

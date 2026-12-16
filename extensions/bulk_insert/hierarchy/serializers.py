@@ -2,12 +2,14 @@ from __future__ import annotations
 
 from typing import ClassVar, override
 
+from rest_framework.fields import CharField
+
 from extensions.bulk_insert.errors import BulkValidateFn
 from extensions.bulk_insert.serializers import BulkInsertSerializer
 from extensions.bulk_insert.values import none_if_blank, normalize_bulk_key
 from extensions.hierarchy import HierarchySerializer
 from extensions.relations import ManyRelatedField
-from extensions.serializers import CharField, ModelSerializer
+from extensions.serializers.model import ModelSerializer
 
 from .fields import VirtualParentField
 from .validators import validate_hierarchy_batch

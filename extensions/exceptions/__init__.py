@@ -1,25 +1,17 @@
-"""Shared application errors for business modules.
+"""Exception package.
 
-Use from services/features::
+Application / presentation types — import the submodule explicitly::
 
-    from extensions.exceptions import ApplicationError, Conflict, Forbidden, NotFound
+    from extensions.exceptions.application import ApplicationError, Conflict, ...
+    from extensions.exceptions.presentation import ValidationError
 
-Wire problem fields in ``AppConfig.ready``::
+Registry (re-exported here for ``AppConfig.ready``)::
 
-    from extensions.exceptions import application_error_class, register_problem
+    from extensions.exceptions import register_problem
 
-Handler / registry live in :mod:`extensions.exceptions.handler` — settings points
-at ``extensions.exceptions.handler.exception_handler``.
+Settings: ``extensions.exceptions.handler.exception_handler``.
 """
 
-from .application import ApplicationError, Conflict, Forbidden, NotFound, application_error_class
 from .handler import register_problem
 
-__all__ = [
-    "ApplicationError",
-    "Conflict",
-    "Forbidden",
-    "NotFound",
-    "application_error_class",
-    "register_problem",
-]
+__all__ = ["register_problem"]

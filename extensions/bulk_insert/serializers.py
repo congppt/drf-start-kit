@@ -3,8 +3,10 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import ClassVar, override
 
+from rest_framework.serializers import ListSerializer
+
 from extensions.relations import BatchRelatedMixin, ManyRelatedField
-from extensions.serializers import ListSerializer, ModelSerializer
+from extensions.serializers.model import ModelSerializer
 
 from .errors import BulkValidateFn, run_bulk_validate
 

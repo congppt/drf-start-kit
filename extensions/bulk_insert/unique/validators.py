@@ -3,11 +3,12 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from typing import Any, NamedTuple
 
+from rest_framework.serializers import Serializer
 from rest_framework.settings import api_settings
 
 from django.db.models import Q, UniqueConstraint
 from django.utils.translation import gettext as _
-from extensions.serializers import ModelSerializer, Serializer
+from extensions.serializers.model import ModelSerializer
 
 from ..errors import (
     BulkErrorList,
