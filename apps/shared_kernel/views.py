@@ -20,13 +20,12 @@ def readiness(_request):
     )
 
 
-
+@log.whitelist
 def choices(_request):
     """Every registered enum as ``[{value, label, color}]``, labels in the request's language."""
     return JsonResponse(
         {
             key: serializers.BaseChoiceSerializer(members, many=True).data
-            for key, members in registered_choices().items()
             for key, members in registries.registered_choices().items()
         }
     )
