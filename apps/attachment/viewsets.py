@@ -33,9 +33,9 @@ class FileViewSet(viewsets.GenericViewSet):
     @action(
         detail=False,
         methods=["post"],
-        url_path="presigned-upload-url",
-        serializer_class=serializers.DocumentPresignedUploadSerializer,
-        throttle_classes=[throttling.scoped_rate_throttle("30/minute", "file_presigned_upload")],
+        url_path="client-upload-url",
+        serializer_class=serializers.DocumentClientUploadSerializer,
+        throttle_classes=[throttling.scoped_rate_throttle("30/minute", "file_client_upload")],
     )
     def generate_upload_url(self, request):
         return self._create(request)

@@ -5,7 +5,7 @@ Register from an app's `AppConfig.ready`:
 
     from apps.shared_kernel.registries import register_check
 
-    register_check("minio", check_minio)
+    register_check("storage", check_storage)
 
 Removing the app from ``INSTALLED_APPS`` (so ``ready`` never runs) removes its checks.
 A check takes no arguments and returns ``True`` when healthy, ``False`` when unhealthy,

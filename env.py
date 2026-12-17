@@ -30,16 +30,6 @@ REDIS_URL = os.getenv("REDIS_URL")
 if not REDIS_URL and not IS_LOCAL:
     raise EnvironmentError("REDIS_URL is not configured")
 
-MINIO_ENDPOINT = os.getenv("MINIO__ENDPOINT")
-MINIO_ACCESS_KEY = os.getenv("MINIO__ACCESS_KEY")
-MINIO_SECRET_KEY = os.getenv("MINIO__SECRET_KEY")
-MINIO_PUBLIC_BUCKET = os.getenv("MINIO__PUBLIC_BUCKET")
-MINIO_PRIVATE_BUCKET = os.getenv("MINIO__PRIVATE_BUCKET")
-MINIO_SECURE = os.getenv("MINIO__SECURE", "false").lower() in {"1", "true", "yes"}
-_default_minio_scheme = "https" if MINIO_SECURE else "http"
-MINIO_PUBLIC_URL = os.getenv("MINIO__PUBLIC_URL", f"{_default_minio_scheme}://{MINIO_ENDPOINT}")
-MINIO_REGION = os.getenv("MINIO__REGION", "us-east-1")
-
 SECRET_KEY = os.getenv("SECRET_KEY")
 if not SECRET_KEY:
     raise EnvironmentError("SECRET_KEY is not configured")

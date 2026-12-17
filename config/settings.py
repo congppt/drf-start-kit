@@ -12,11 +12,10 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 
 from pathlib import Path
 
+import env
 from django.utils.timezone import timedelta
 from django.utils.translation import gettext_lazy as _
-
-import env
-from extensions.config import build_database_config, build_huey_config
+from extensions.config import build_database_config, build_huey_config, build_storage_options
 from utils.log import LOG_DIR
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -255,6 +254,17 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = 20 * 1024 * 1024  # 20MB
 DATA_UPLOAD_MAX_MEMORY_SIZE = 20 * 1024 * 1024
 
 FILE_ORPHANED_INTERVAL = 60 * 10  # 10 minutes
+
+# Backend class is chosen here; OPTIONS are filled from env for that BACKEND.
+STORAGES = {
+    "default": {
+        "BACKEND": "extensions.storage.backends.s3.S3ObjectStorage",
+    },
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+    },
+}
+STORAGES["default"]["OPTIONS"] = build_storage_options(STORAGES["default"]["BACKEND"])
 
 # Email — console backend in LOCAL when EMAIL__HOST is unset; SMTP otherwise.
 EMAIL_BACKEND = (

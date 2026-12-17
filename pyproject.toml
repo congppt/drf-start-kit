@@ -13,7 +13,7 @@ dependencies = [
     "gunicorn==27.0.1",
     "huey==3.5.4",
     "loguru==0.8.0",
-    "minio==7.2.20",
+    "django-storages[s3]==1.14.6",
     "openpyxl==3.1.5",
     "psycopg[binary,pool]==3.3.10",
     "python-dateutil==4.0.0",
@@ -37,7 +37,7 @@ src = [
 select = ["I"]
 
 [tool.ruff.lint.isort]
-known-third-party = ["minio"]
+known-third-party = ["boto3", "botocore", "storages"]
 known-first-party = [
     "apps",
     "config",

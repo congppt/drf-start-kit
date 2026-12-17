@@ -6,13 +6,17 @@ from django.utils.translation import gettext_lazy as _
 from extensions import models
 
 
+def _new_asset_id() -> str:
+    return str(uuid.uuid4())
+
+
 class UploadStatus(models.TextChoices):
     PENDING = "pending", _("Pending")
     READY = "ready", _("Ready")
 
 
 class FileAsset(models.Model):
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    id = models.CharField(primary_key=True, max_length=36, default=_new_asset_id, editable=False)
     name = models.CharField(max_length=255)
     content_type = models.CharField(max_length=255)
     size = models.PositiveBigIntegerField()

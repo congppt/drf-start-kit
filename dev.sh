@@ -95,12 +95,14 @@ ROOT_PASSWORD=${root_password_b64}
 REDIS_URL=redis://localhost:6379
 LANGUAGE_CODE=vi
 FRONTEND_URL=http://localhost:3000
-MINIO__ENDPOINT=localhost:9000
-MINIO__ACCESS_KEY=minioadmin
-MINIO__SECRET_KEY=minioadmin
-MINIO__PUBLIC_BUCKET=public
-MINIO__PRIVATE_BUCKET=private
-MINIO__SECURE=false
+STORAGE__ENDPOINT=localhost:9000
+STORAGE__ACCESS_KEY=rustfsadmin
+STORAGE__SECRET_KEY=rustfsadmin
+STORAGE__BUCKET=media
+STORAGE__PUBLIC_PREFIX=public/
+STORAGE__PRIVATE_PREFIX=private/
+STORAGE__PUBLIC_URL=http://localhost:9000
+STORAGE__SECURE=false
 EOF
 
   echo "Root user: root"

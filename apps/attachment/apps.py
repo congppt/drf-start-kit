@@ -1,12 +1,21 @@
+from uuid import uuid4
+
+from apps.shared_kernel.registries import register_check
 from django.apps import AppConfig
 
-from apps.shared_kernel.registries import PROBE_TIMEOUT_SECONDS, register_check
 
+def _check_storage() -> bool | None:
+    from django.core.files.base import ContentFile
+    from django.core.files.storage import default_storage
 
-def _check_minio() -> bool | None:
-    from integrations.minio import minio
-
-    return minio.health_check(timeout=PROBE_TIMEOUT_SECONDS)
+    # Compatible with any backends.
+    name = f".health/{uuid4().hex}"
+    try:
+        default_storage.save(name, ContentFile(b"1"))
+        default_storage.delete(name)
+    except Exception:
+        return False
+    return True
 
 
 class AttachmentConfig(AppConfig):
@@ -14,4 +23,4 @@ class AttachmentConfig(AppConfig):
     name = "apps.attachment"
 
     def ready(self):
-        register_check("minio", _check_minio)
+        register_check("storage", _check_storage)

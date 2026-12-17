@@ -1,20 +1,41 @@
 import mimetypes
+import os
 import uuid
 from collections.abc import Sequence
 from datetime import datetime, timedelta
+from urllib.parse import quote
 
 from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
 from django.core.files import File
+from django.core.files.storage import default_storage
 from django.db import transaction
-from urllib3 import BaseHTTPResponse
-
-from integrations.minio import minio
+from django.utils.translation import gettext_lazy as _
+from extensions.exceptions.presentation import ValidationError
 from utils.log import logger
 
 from .models import FileAsset, FileAttachment, FileAttachmentMixin, UploadStatus
 
 _DEFAULT_CONTENT_TYPE = "application/octet-stream"
 _CONTENT_TYPE_MAX_LENGTH = FileAsset._meta.get_field("content_type").max_length
+
+
+def _storage_prefix(env_name: str, default: str) -> str:
+    """Normalize a key prefix from env (shared with Compose / CLI)."""
+    value = (os.getenv(env_name) or default).strip().lstrip("/")
+    if not value:
+        raise EnvironmentError(f"{env_name} must not be empty")
+    return value if value.endswith("/") else f"{value}/"
+
+
+_PUBLIC_PREFIX = _storage_prefix("STORAGE__PUBLIC_PREFIX", "public/")
+_PRIVATE_PREFIX = _storage_prefix("STORAGE__PRIVATE_PREFIX", "private/")
+
+
+def _object_key(asset_id: str, *, is_public: bool) -> str:
+    """Attachment-owned key layout inside the media bucket."""
+    prefix = _PUBLIC_PREFIX if is_public else _PRIVATE_PREFIX
+    return f"{prefix}{asset_id}"
 
 
 def _get_content_type(file: File, name: str) -> str:
@@ -31,6 +52,32 @@ def _get_content_type(file: File, name: str) -> str:
     return guessed or _DEFAULT_CONTENT_TYPE
 
 
+def verify_stored_asset(asset: FileAsset) -> None:
+    """
+    Confirm the object exists in storage and matches the ``FileAsset`` row.
+
+    Prefers ``metadata`` when the backend implements ``ObjectStorageCapabilities``;
+    otherwise falls back to Django ``exists`` / ``size``. Which fields to compare
+    is an attachment concern, not the storage backend's.
+    """
+    key = _object_key(asset.id, is_public=asset.is_public)
+    fetch_metadata = getattr(default_storage, "metadata", None)
+    if callable(fetch_metadata):
+        meta = fetch_metadata(key)
+        if meta is None:
+            raise ValidationError(_("We could not find the uploaded file."))
+        if meta.size != asset.size:
+            raise ValidationError(_("The uploaded file is invalid. Please upload it again."))
+        if meta.content_type != asset.content_type:
+            raise ValidationError(_("This file type is not supported. Please upload another file."))
+        return
+
+    if not default_storage.exists(key):
+        raise ValidationError(_("We could not find the uploaded file."))
+    if default_storage.size(key) != asset.size:
+        raise ValidationError(_("The uploaded file is invalid. Please upload it again."))
+
+
 def upload_asset(
     file: File,
     owner: str,
@@ -40,7 +87,7 @@ def upload_asset(
     content_type: str | None = None,
 ) -> FileAsset:
     """
-    Upload ``file`` to MinIO from the server and create its ``FileAsset`` row.
+    Upload ``file`` to object storage from the server and create its ``FileAsset`` row.
 
     Pass ``content_type`` once the caller has verified the content (for example
     with ``extensions.validators.FileTypeValidator``); otherwise it is read from the upload.
@@ -53,7 +100,6 @@ def upload_asset(
     name = file.name.rsplit("/", 1)[-1] if file.name else str(uuid.uuid4())
     content_type = content_type or _get_content_type(file, name)
     asset = FileAsset(
-        id=uuid.uuid4(),
         name=name,
         content_type=content_type,
         size=file.size,
@@ -61,19 +107,22 @@ def upload_asset(
         owner=owner,
         status=status,
     )
-    # Store the same content type on the object, which FileAssetInputSerializer checks.
-    minio.upload(file, asset.id, is_public=is_public, content_type=content_type)
+    key = _object_key(asset.id, is_public=is_public)
+    # django-storages reads ``content.content_type`` when writing the object.
+    file.content_type = content_type
+    default_storage.save(key, file)
     try:
         asset.save(force_insert=True)
     except Exception:
-        errors = minio.delete([asset.id], is_public=is_public)
-        if errors:
-            logger.error("Failed to delete MinIO object after a failed upload", extra={"asset_id": str(asset.id)})
+        try:
+            default_storage.delete(key)
+        except Exception:
+            logger.error("Failed to delete storage object after a failed upload", extra={"asset_id": key})
         raise
     return asset
 
 
-def request_presigned_upload(
+def request_client_upload(
     name: str,
     size: int,
     owner: str,
@@ -96,24 +145,38 @@ def request_presigned_upload(
         is_public=is_public,
         owner=owner,
     )
-    url = minio.presigned_upload(
-        asset.id,
-        timedelta(seconds=settings.FILE_ORPHANED_INTERVAL + 60),
-        is_public=is_public,
-    )
+    key = _object_key(asset.id, is_public=is_public)
+    presign = getattr(default_storage, "presign_upload", None)
+    if not callable(presign):
+        raise ImproperlyConfigured(
+            f"{default_storage.__class__.__name__} does not support client uploads"
+        )
+    url = presign(key, expire=timedelta(seconds=settings.FILE_ORPHANED_INTERVAL + 60))
     return asset, url
 
 
 def get_upload_expires_at(asset: FileAsset) -> datetime:
-    """When a pending asset becomes eligible for ``minio_garbage_collect``."""
+    """When a pending asset becomes eligible for ``storage_garbage_collect``."""
     return asset.created_at + timedelta(seconds=settings.FILE_ORPHANED_INTERVAL)
 
 
 def get_asset_url(asset: FileAsset) -> str:
-    """A URL a browser can open: the permanent public URL, or a short-lived presigned one."""
-    if asset.is_public:
-        return minio.get_public_url(asset.id)
-    return minio.presigned_download(asset.id, asset.name)
+    """A URL a browser can open: the permanent public URL, or a short-lived signed one."""
+    key = _object_key(asset.id, is_public=asset.is_public)
+    if not asset.is_public:
+        quoted_name = quote(asset.name)
+        parameters = {
+            "ResponseContentType": asset.content_type or _DEFAULT_CONTENT_TYPE,
+            "ResponseContentDisposition": f"attachment; filename*=UTF-8''{quoted_name}",
+        }
+        presign = getattr(default_storage, "presign_download", None)
+        if callable(presign):
+            return presign(key, expire=600, parameters=parameters)
+        try:
+            return default_storage.url(key, parameters=parameters, expire=600)
+        except TypeError:
+            pass
+    return default_storage.url(key)
 
 
 def link_files(
@@ -143,46 +206,43 @@ def link_files(
                 file.save(update_fields=["status"])
 
 
-def download_asset(asset: FileAsset) -> BaseHTTPResponse:
+def download_asset(asset: FileAsset):
     """
-    Open the MinIO object of ``asset`` as a stream.
+    Open the storage object of ``asset`` as a Django file.
 
-    The caller must release the connection when done, for example::
+    The caller must close it when done, for example::
 
-        response = download_asset(asset)
-        try:
-            data = response.read()
-        finally:
-            response.close()
-            response.release_conn()
+        with download_asset(asset) as body:
+            data = body.read()
     """
-    return minio.download(asset.id, is_public=asset.is_public)
+    return default_storage.open(_object_key(asset.id, is_public=asset.is_public))
 
 
-def download_attachment(attachment: FileAttachment) -> BaseHTTPResponse:
-    """Open the file of ``attachment`` as a stream; release it as for ``download_asset``."""
+def download_attachment(attachment: FileAttachment):
+    """Open the file of ``attachment``; close it as for ``download_asset``."""
     return download_asset(attachment.file)
 
 
 def delete_assets(assets: Sequence[FileAsset]) -> int:
-    """Delete file rows now, and their MinIO objects after the transaction commits."""
-    public_ids = [asset.id for asset in assets if asset.is_public]
-    private_ids = [asset.id for asset in assets if not asset.is_public]
+    """Delete file rows now, and their storage objects after the transaction commits."""
+    keys = [_object_key(asset.id, is_public=asset.is_public) for asset in assets]
     ids = [asset.id for asset in assets]
     if not ids:
         return 0
 
     deleted, _ = FileAsset.objects.filter(id__in=ids).delete()
 
-    def _delete_minio_objects() -> None:
-        errors = minio.delete(public_ids, is_public=True)
-        if errors:
-            logger.error("Failed to delete public MinIO objects", extra={"errors": [str(e) for e in errors]})
-        errors = minio.delete(private_ids, is_public=False)
-        if errors:
-            logger.error("Failed to delete private MinIO objects", extra={"errors": [str(e) for e in errors]})
+    def _delete_storage_objects() -> None:
+        for key in keys:
+            try:
+                default_storage.delete(key)
+            except Exception as exc:
+                logger.error(
+                    "Failed to delete storage object",
+                    extra={"key": key, "error": str(exc)},
+                )
 
-    transaction.on_commit(_delete_minio_objects)
+    transaction.on_commit(_delete_storage_objects)
     return deleted
 
 
@@ -194,7 +254,7 @@ def delete_attachments(attachments: Sequence[FileAttachment]) -> int:
     """
     Unlink attachments and delete the files no other attachment still uses.
 
-    MinIO objects are removed after the transaction commits. Returns the number
+    Storage objects are removed after the transaction commits. Returns the number
     of attachments deleted.
     """
     attachment_ids = [attachment.pk for attachment in attachments]

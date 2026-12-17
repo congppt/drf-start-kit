@@ -1,5 +1,5 @@
 from apps.attachment.models import FileAsset, UploadStatus
-from apps.attachment.serializers import FileAssetInputSerializer, FilePresignedUploadSerializer
+from apps.attachment.serializers import FileAssetInputSerializer, FileClientUploadSerializer
 from apps.attachment.services import delete_asset, get_asset_url
 from apps.identity.models import Group
 from apps.identity.serializers import PermissionSerializer
@@ -153,6 +153,6 @@ class UserAvatarInputSerializer(FileAssetInputSerializer):
     allowed_file_types = AVATAR_FILE_TYPES
 
 
-class UserAvatarUploadUrlSerializer(FilePresignedUploadSerializer):
+class UserAvatarUploadUrlSerializer(FileClientUploadSerializer):
     is_public = AVATAR_IS_PUBLIC
     allowed_file_types = AVATAR_FILE_TYPES

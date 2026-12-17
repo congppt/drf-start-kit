@@ -107,7 +107,7 @@ class UserViewSet(
     @action(
         detail=False,
         methods=["post"],
-        url_path="me/avatar/presigned-upload-url",
+        url_path="me/avatar/client-upload-url",
         serializer_class=serializers.UserAvatarUploadUrlSerializer,
         permission_classes=[permissions.IsAuthenticated],
         throttle_classes=[throttling.scoped_rate_throttle("10/minute", "avatar_upload")],

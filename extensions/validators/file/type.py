@@ -7,7 +7,7 @@ bytes (magic bytes). To add a format, declare a ``FileType`` with a unique ``key
 Checking only the extension lets ``virus.exe`` renamed to ``virus.pdf`` through,
 and ``Content-Type`` is sent by the client, so it is easier still to fake.
 Given a file, ``FileTypeValidator`` requires an allowed extension **and** content
-matching it; given a file name, as for a presigned upload straight to storage,
+matching it; given a file name, as for a client upload straight to storage,
 it checks the name and extension only::
 
     from extensions.validators import EXCEL, PDF, FileTypeValidator, PdfFileValidator

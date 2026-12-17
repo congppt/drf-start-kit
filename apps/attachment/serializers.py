@@ -3,8 +3,8 @@ Serializers for both upload flows and for linking uploaded files to records.
 
 Both flows create a pending ``FileAsset`` and answer with the same fields:
 
-* presigned: ``FilePresignedUploadSerializer`` takes the file's name and size,
-  and adds ``upload_url`` for the client to PUT the file to MinIO;
+* client: ``FileClientUploadSerializer`` takes the file's name and size,
+  and adds ``upload_url`` for the client to PUT the file to object storage;
 * through the API: ``FileServerUploadSerializer`` takes the file itself.
 
 The client then sends ``file_id`` to a record endpoint, whose
@@ -20,7 +20,6 @@ from django.utils.translation import gettext_lazy as _
 from extensions import serializers, validators
 from extensions.audit.context import require_actor
 from extensions.exceptions.presentation import ValidationError
-from integrations.minio import minio
 
 from . import models, services
 
@@ -61,7 +60,7 @@ class FileUploadSerializer(FilePolicyMixin, serializers.Serializer):
     ``expires_at`` is when the file is deleted if no record has linked it yet.
     """
 
-    file_id = serializers.UUIDField(read_only=True)
+    file_id = serializers.CharField(read_only=True)
     name = serializers.CharField(read_only=True)
     content_type = serializers.CharField(read_only=True)
     size = serializers.IntegerField(read_only=True)
@@ -77,9 +76,9 @@ class FileUploadSerializer(FilePolicyMixin, serializers.Serializer):
         }
 
 
-class FilePresignedUploadSerializer(FileUploadSerializer):
+class FileClientUploadSerializer(FileUploadSerializer):
     """
-    Request a presigned upload URL; the client PUTs the file there.
+    Request a client-upload URL; the client PUTs the file straight to storage.
 
     The server never sees the content, so only the extension is checked here.
     The client must send the returned ``content_type`` as its ``Content-Type``.
@@ -96,7 +95,7 @@ class FilePresignedUploadSerializer(FileUploadSerializer):
 
     def create(self, validated_data: dict):
         performed_by = validated_data.pop("performed_by", None) or require_actor()
-        asset, url = services.request_presigned_upload(
+        asset, url = services.request_client_upload(
             validated_data["file_name"],
             validated_data["file_size"],
             owner=performed_by.username,
@@ -135,7 +134,7 @@ class FileServerUploadSerializer(FileUploadSerializer):
         return self.get_result(asset)
 
 
-class DocumentPresignedUploadSerializer(FilePresignedUploadSerializer):
+class DocumentClientUploadSerializer(FileClientUploadSerializer):
     allowed_file_types = validators.DOCUMENT_FILE_TYPES
 
 
@@ -150,7 +149,7 @@ class FileAssetInputSerializer(FilePolicyMixin, serializers.Serializer):
     """
     Validate a previously uploaded ``FileAsset``, from either flow.
 
-    Checks ownership, the endpoint's policy, and the MinIO object. Binding the
+    Checks ownership, the endpoint's policy, and the storage object. Binding the
     file to a record stays with the caller.
     """
 
@@ -161,14 +160,7 @@ class FileAssetInputSerializer(FilePolicyMixin, serializers.Serializer):
         if value.owner != request.user.username or value.is_public != self.is_public:
             raise ValidationError(_("Please choose a file that you uploaded."))
         self.check_file(value.name)
-
-        file_stat = minio.stat(value.id, is_public=self.is_public)
-        if not file_stat:
-            raise ValidationError(_("We could not find the uploaded file."))
-        if file_stat.size != value.size:
-            raise ValidationError(_("The uploaded file is invalid. Please upload it again."))
-        if file_stat.content_type != value.content_type:
-            raise ValidationError(_("This file type is not supported. Please upload another file."))
+        services.verify_stored_asset(value)
         return value
 
 
