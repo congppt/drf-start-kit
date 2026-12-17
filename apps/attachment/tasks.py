@@ -22,15 +22,13 @@ def storage_garbage_collect():
     """
     logger.info("Starting storage garbage collection")
     cutoff = timezone.now() - timedelta(seconds=settings.FILE_ORPHANED_INTERVAL)
-    assets = list(
-        FileAsset.objects.filter(
-            status=UploadStatus.PENDING,
-            created_at__lt=cutoff,
-        ).only("id", "is_public")
+    qs = FileAsset.objects.filter(
+        status=UploadStatus.PENDING,
+        created_at__lt=cutoff,
     )
 
     with transaction.atomic():
-        deleted = delete_assets(assets)
+        deleted = delete_assets(qs)
 
     logger.info("Storage garbage collection completed", extra={"deleted_count": deleted})
     return deleted

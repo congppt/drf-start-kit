@@ -4,10 +4,11 @@ from django.contrib.auth.models import UserManager as BaseUserManager
 from django.contrib.auth.validators import UnicodeUsernameValidator
 from django.utils.translation import gettext_lazy as _
 from extensions import models
+from extensions.audit import SystemActor
 from extensions.models import expressions
 
-_SYS_CREATE_SUPERUSER = models.SystemActor("user", "create-superuser")
-_SYS_UPGRADE_PASSWORD = models.SystemActor("user", "upgrade-password")
+_SYS_CREATE_SUPERUSER = SystemActor("user", "create-superuser")
+_SYS_UPGRADE_PASSWORD = SystemActor("user", "upgrade-password")
 
 
 class _UserManager(models.SoftDeleteAuditableManager, BaseUserManager):

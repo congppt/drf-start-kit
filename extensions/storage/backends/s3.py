@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import threading
+from collections.abc import Sequence
 from datetime import timedelta
 from typing import Any
 from urllib.parse import urlencode, urlparse
@@ -140,6 +141,18 @@ class S3ObjectStorage(S3Storage):
             content_type=response.get("ContentType") or "application/octet-stream",
             etag=etag or None,
         )
+
+    def batch_delete(self, names: Sequence[str]) -> None:
+        objects = [{"Key": self._normalize_name(clean_name(name))} for name in names]
+        if not objects:
+            return
+        client = self.connection.meta.client
+        # S3 DeleteObjects accepts at most 1000 keys per request.
+        for offset in range(0, len(objects), 1000):
+            client.delete_objects(
+                Bucket=self.bucket_name,
+                Delete={"Objects": objects[offset : offset + 1000], "Quiet": True},
+            )
 
 
 def build_s3_object_storage_options() -> dict[str, Any]:

@@ -6,6 +6,15 @@ context::
 
     from extensions.audit.context import bind_actor, require_actor
 
+Actor helpers::
+
+    from extensions.audit import (
+        PerformedBy,
+        SystemActor,
+        actor_name_expression,
+        extract_actor_identifier,
+    )
+
 HTTP requests are bound by ``extensions.audit.middleware.AuditActorMiddleware``
 (after JWT auth sets ``request.user``; also re-exported from
 ``extensions.middlewares``). Readable actor names::
@@ -18,3 +27,12 @@ Bases::
     SoftDeleteModel             # is_deleted / deleted_*; objects unfiltered, .alive() for lists
     SoftDeleteAuditableModel    # both (typical domain row)
 """
+
+from .models import PerformedBy, SystemActor, actor_name_expression, extract_actor_identifier
+
+__all__ = [
+    "PerformedBy",
+    "SystemActor",
+    "actor_name_expression",
+    "extract_actor_identifier",
+]

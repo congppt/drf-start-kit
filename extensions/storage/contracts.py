@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import timedelta
 from typing import Any, Protocol, runtime_checkable
@@ -43,4 +44,8 @@ class ObjectStorageCapabilities(Protocol):
 
     def metadata(self, name: str) -> ObjectMetadata | None:
         """Return object metadata for ``name``, or ``None`` when missing."""
+        ...
+
+    def batch_delete(self, names: Sequence[str]) -> None:
+        """Delete many objects; backends may batch (e.g. S3 ``DeleteObjects``)."""
         ...

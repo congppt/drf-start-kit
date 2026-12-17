@@ -1,6 +1,6 @@
 from apps.attachment.models import FileAsset, UploadStatus
-from apps.attachment.serializers import FileAssetInputSerializer, FileClientUploadSerializer
-from apps.attachment.services import delete_asset, get_asset_url
+from apps.attachment.serializers import FileClientUploadSerializer, FilePolicyMixin
+from apps.attachment.services import delete_assets, get_asset_download_url, save_assets
 from apps.identity.models import Group
 from apps.identity.serializers import PermissionSerializer
 from apps.identity.services import blacklist_outstanding_refresh_tokens
@@ -8,6 +8,8 @@ from django.contrib.auth import password_validation
 from django.db import transaction
 from django.utils.translation import gettext_lazy as _
 from extensions import serializers, validators
+from extensions.audit.context import require_actor
+from extensions.exceptions.application import Conflict
 from extensions.exceptions.presentation import ValidationError
 
 from .models import User
@@ -34,7 +36,7 @@ class UserSerializer(serializers.ExcludeDeleteModelSerializer):
         file_asset = obj.avatar
         if file_asset is None or file_asset.status != UploadStatus.READY:
             return None
-        return get_asset_url(file_asset)
+        return get_asset_download_url(file_asset)
 
 
 class UserUpdateSerializer(serializers.ModelSerializer):
@@ -87,9 +89,14 @@ class UserCreateSerializer(UserUpdateSerializer):
         return user
 
 
-class UserSelfUpdateSerializer(UserUpdateSerializer):
+class UserAvatarFilePolicy(FilePolicyMixin):
+    is_public = AVATAR_IS_PUBLIC
+    allowed_file_types = AVATAR_FILE_TYPES
+
+
+class UserSelfUpdateSerializer(UserAvatarFilePolicy, UserUpdateSerializer):
     avatar = serializers.PrimaryKeyRelatedField(
-        queryset=FileAsset.objects.all(),
+        queryset=FileAsset.objects.filter(attachments__isnull=True),
         write_only=True,
         required=False,
     )
@@ -99,21 +106,22 @@ class UserSelfUpdateSerializer(UserUpdateSerializer):
         fields = ["first_name", "last_name", "email", "preferences", "avatar"]
 
     def validate_avatar(self, value: FileAsset):
-        if value.attachments.exists() or User.all_objects.filter(avatar=value).exclude(pk=self.instance.pk).exists():
-            raise ValidationError(_("This file is already attached to another record."))
-        return UserAvatarInputSerializer(context=self.context).validate_file(value)
+        if User.all_objects.filter(avatar=value).exclude(pk=self.instance.pk).exists():
+            raise Conflict(_("This file is already attached to another record."))
+        self.check_file(value.name)
+        return value
 
     def update(self, instance: User, validated_data: dict):
         avatar = validated_data.get("avatar")
         previous = instance.avatar
+        performed_by = validated_data.get("performed_by") or require_actor()
         with transaction.atomic():
             instance = super().update(instance, validated_data)
             if avatar is None:
                 return instance
-            avatar.status = UploadStatus.READY
-            avatar.save(update_fields=["status"])
+            save_assets(avatar, is_public=self.is_public, performed_by=performed_by)
             if previous is not None and previous.pk != avatar.pk:
-                delete_asset(previous)
+                delete_assets(FileAsset.objects.filter(pk=previous.pk))
         return instance
 
 
@@ -148,11 +156,5 @@ class PasswordSelfChangeSerializer(PasswordChangeSerializer):
         return attrs
 
 
-class UserAvatarInputSerializer(FileAssetInputSerializer):
-    is_public = AVATAR_IS_PUBLIC
-    allowed_file_types = AVATAR_FILE_TYPES
-
-
-class UserAvatarUploadUrlSerializer(FileClientUploadSerializer):
-    is_public = AVATAR_IS_PUBLIC
-    allowed_file_types = AVATAR_FILE_TYPES
+class UserAvatarUploadUrlSerializer(UserAvatarFilePolicy, FileClientUploadSerializer):
+    pass

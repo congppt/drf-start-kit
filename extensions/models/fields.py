@@ -1,7 +1,6 @@
 """Model fields that route through project helpers (e.g. ``extensions.time.clock``)."""
 
 from django.db.models import DateTimeField as DjangoDateTimeField
-
 from extensions.time import clock
 
 

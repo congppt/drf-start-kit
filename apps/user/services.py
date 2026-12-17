@@ -1,5 +1,5 @@
 import env
-from extensions.models import SystemActor
+from extensions.audit import SystemActor
 
 from .models import User
 

@@ -17,11 +17,12 @@ class UploadStatus(models.TextChoices):
 
 class FileAsset(models.Model):
     id = models.CharField(primary_key=True, max_length=36, default=_new_asset_id, editable=False)
+    path = models.CharField(max_length=255, unique=True, editable=False)
     name = models.CharField(max_length=255)
     content_type = models.CharField(max_length=255)
     size = models.PositiveBigIntegerField()
     is_public = models.BooleanField(default=False)
-    owner = models.CharField(max_length=150)
+    created_by = models.CharField(max_length=150)
     status = models.CharField(max_length=10, choices=UploadStatus.choices, default=UploadStatus.PENDING, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -39,6 +40,7 @@ class FileAttachment(models.Model):
 
     class Meta:
         db_table = "app_file_attachment"
+
 
 class FileAttachmentMixin(models.Model):
     attachments = GenericRelation(FileAttachment)

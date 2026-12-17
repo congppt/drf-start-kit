@@ -2,7 +2,6 @@ import re
 from collections.abc import Iterable
 
 from django.contrib.auth.models import AbstractUser
-
 from extensions.audit.context import require_actor
 
 _USERNAME_MAX_LENGTH = 150

@@ -53,18 +53,17 @@ from extensions.audit.models import (
     SoftDeleteAuditableModel,
     SoftDeleteManager,
     SoftDeleteModel,
-    SystemActor,
 )
 from extensions.hierarchy.models import HierarchyMixin
 
 from ..choice.fields import TextChoiceField
-from .fields import DateTimeField
 from ..sequence import (
     BigSequenceField,
     PrefixedSequenceField,
     SequenceField,
     SmallSequenceField,
 )
+from .fields import DateTimeField
 
 __all__ = [
     "CASCADE",
@@ -119,7 +118,6 @@ __all__ = [
     "SmallAutoField",
     "SmallIntegerField",
     "SmallSequenceField",
-    "SystemActor",
     "TextChoiceField",
     "TextChoices",
     "TextField",

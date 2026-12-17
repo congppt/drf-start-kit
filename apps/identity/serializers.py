@@ -11,8 +11,8 @@ from django.utils.encoding import force_str
 from django.utils.http import urlsafe_base64_decode
 from django.utils.translation import gettext_lazy as _
 from extensions import serializers, validators
+from extensions.audit import SystemActor
 from extensions.exceptions.presentation import ValidationError
-from extensions.models import SystemActor
 
 from . import models, services
 from .tasks import email

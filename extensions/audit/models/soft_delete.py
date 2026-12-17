@@ -10,7 +10,6 @@ from collections.abc import Iterable
 
 from django.db import models
 from django.db.models import manager
-
 from extensions.models.fields import DateTimeField
 from extensions.time import clock
 

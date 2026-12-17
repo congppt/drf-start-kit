@@ -1,4 +1,4 @@
-from .actors import PerformedBy, SystemActor
+from .actors import PerformedBy, SystemActor, actor_name_expression, extract_actor_identifier
 from .auditable import ACTOR_FIELDS as AUDITABLE_ACTOR_FIELDS
 from .auditable import AuditableManager, AuditableModel, AuditableQuerySet
 from .soft_delete import (
@@ -29,4 +29,6 @@ __all__ = [
     "SoftDeleteModel",
     "SoftDeleteQuerySet",
     "SystemActor",
+    "actor_name_expression",
+    "extract_actor_identifier",
 ]
