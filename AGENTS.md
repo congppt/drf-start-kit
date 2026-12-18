@@ -25,6 +25,7 @@ Coding conventions for this repository.
 - **Service / application layer (`services.py`)**:
   - Only raise subclasses of `ApplicationError` from `extensions.exceptions.application` (`Conflict`, `Forbidden`, `NotFound`, or app-specific subclasses of `ApplicationError` / `application_error_class(...)`).
   - Declare custom app-specific application exceptions in `exceptions.py` directly inside the app module (e.g. `apps/<app>/exceptions.py`).
+  - Catch expected Django/DB exceptions (e.g. `ObjectDoesNotExist`, `IntegrityError`, `ProtectedError`, `RestrictedError`) and re-raise them as appropriate `ApplicationError` subclasses (`NotFound`, `Conflict`, etc.) with clear domain messages. Do not rely on `extensions/exceptions/handler.py`'s DB exception mapping, which exists only as a fallback safety net.
   - Never raise presentation/DRF exceptions (e.g. `ValidationError`) or Django exceptions (e.g. `ObjectDoesNotExist`, `PermissionDenied`) from services.
 - **Presentation layer (serializers / views)**:
   - Import presentation exceptions (such as `ValidationError`) from `extensions.exceptions.presentation`.

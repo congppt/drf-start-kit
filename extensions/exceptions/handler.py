@@ -32,7 +32,13 @@ from rest_framework.exceptions import (
 from rest_framework.response import Response
 from rest_framework.settings import api_settings
 
+from django.core.exceptions import (
+    ObjectDoesNotExist,
+    SuspiciousOperation,
+)
 from django.core.exceptions import PermissionDenied as DjangoPermissionDenied
+from django.db import DataError, IntegrityError
+from django.db.models.deletion import ProtectedError, RestrictedError
 from django.http import Http404
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
@@ -210,6 +216,33 @@ class ProblemDetail:
                 return cls.from_exception(DrfNotFound(*exc.args), request=request)
             case DjangoPermissionDenied():
                 return cls.from_exception(PermissionDenied(*exc.args), request=request)
+            # Fallback safety net only: services should catch expected DB errors and
+            # re-raise domain ApplicationError subclasses (with specific messages).
+            case ObjectDoesNotExist():
+                return cls.from_exception(
+                    NotFound(_("The requested resource was not found.")),
+                    request=request,
+                )
+            case ProtectedError() | RestrictedError():
+                return cls.from_exception(
+                    Conflict(_("This record is referenced by other records and cannot be modified or deleted.")),
+                    request=request,
+                )
+            case IntegrityError():
+                return cls.from_exception(
+                    Conflict(_("A database conflict occurred.")),
+                    request=request,
+                )
+            case DataError():
+                return cls.from_exception(
+                    ValidationError(_("Invalid data provided.")),
+                    request=request,
+                )
+            case SuspiciousOperation():
+                return cls.from_exception(
+                    ParseError(_("Invalid request.")),
+                    request=request,
+                )
             case ApplicationError():
                 errors = (
                     normalize_validation_errors(exc.errors)
