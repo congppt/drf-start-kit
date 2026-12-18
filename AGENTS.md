@@ -24,6 +24,7 @@ Coding conventions for this repository.
 - **Do not** import exceptions from `django` or `rest_framework.exceptions`.
 - **Service / application layer (`services.py`)**:
   - Only raise subclasses of `ApplicationError` from `extensions.exceptions.application` (`Conflict`, `Forbidden`, `NotFound`, or app-specific subclasses of `ApplicationError` / `application_error_class(...)`).
+  - Declare custom app-specific application exceptions in `exceptions.py` directly inside the app module (e.g. `apps/<app>/exceptions.py`).
   - Never raise presentation/DRF exceptions (e.g. `ValidationError`) or Django exceptions (e.g. `ObjectDoesNotExist`, `PermissionDenied`) from services.
 - **Presentation layer (serializers / views)**:
   - Import presentation exceptions (such as `ValidationError`) from `extensions.exceptions.presentation`.
@@ -52,3 +53,9 @@ Coding conventions for this repository.
   ```python
   from extensions.models.expressions import Count, F, Q, QuerySet, Value
   ```
+
+## Unexpected File Changes / Context Mismatch
+
+- If a file on disk does not match your context memory, **do not** attempt to revert or restore it to the previous state.
+- Ask the user to confirm whether the difference is an intentional edit.
+- If the file contains a bug or issue, explain the problem and present your proposed fix clearly to get the user's approval before modifying it.

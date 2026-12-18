@@ -5,7 +5,7 @@ from django.utils.http import urlsafe_base64_encode
 from django.utils.translation import gettext as _
 from huey.contrib import djhuey
 
-from integrations.email import send_templated_email
+from extensions.email import send_templated_email
 from apps.user.models import User
 from utils.log import logger
 

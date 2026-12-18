@@ -90,10 +90,3 @@ OVERRIDE_ROOT = os.getenv("OVERRIDE_ROOT", "false").lower() in {"1", "true", "ye
 
 # JSON seed for missing SystemSetting rows (post_migrate). Empty → skip ensure.
 SYSTEM_SETTINGS_PATH = (os.getenv("SYSTEM_SETTINGS_PATH", "") or "").strip()
-
-EMAIL_HOST = os.getenv("EMAIL__HOST", "")
-EMAIL_PORT = int(os.getenv("EMAIL__PORT", "587"))
-EMAIL_HOST_USER = os.getenv("EMAIL__HOST_USER", "")
-EMAIL_HOST_PASSWORD = os.getenv("EMAIL__HOST_PASSWORD", "")
-EMAIL_USE_TLS = os.getenv("EMAIL__USE_TLS", "true").lower() in {"1", "true", "yes"}
-EMAIL_FROM = os.getenv("EMAIL__FROM", "noreply@example.com")

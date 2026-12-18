@@ -29,7 +29,6 @@ src = [
     "config",
     "extensions",
     "i18n",
-    "integrations",
     "utils",
 ]
 
@@ -44,7 +43,6 @@ known-first-party = [
     "env",
     "extensions",
     "i18n",
-    "integrations",
     "utils",
 ]
 

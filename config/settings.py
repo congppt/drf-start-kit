@@ -10,12 +10,18 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 
+import os
 from pathlib import Path
 
 import env
 from django.utils.timezone import timedelta
 from django.utils.translation import gettext_lazy as _
-from extensions.config import build_database_config, build_huey_config, build_storage_options
+from extensions.config import (
+    build_database_config,
+    build_email_config,
+    build_huey_config,
+    build_storage_options,
+)
 from utils.log import LOG_DIR
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -269,15 +275,10 @@ STORAGES["default"]["OPTIONS"] = build_storage_options(STORAGES["default"]["BACK
 # Email — console backend in LOCAL when EMAIL__HOST is unset; SMTP otherwise.
 EMAIL_BACKEND = (
     "django.core.mail.backends.console.EmailBackend"
-    if env.IS_LOCAL and not env.EMAIL_HOST
+    if env.IS_LOCAL and not os.getenv("EMAIL__HOST")
     else "django.core.mail.backends.smtp.EmailBackend"
 )
-EMAIL_HOST = env.EMAIL_HOST
-EMAIL_PORT = env.EMAIL_PORT
-EMAIL_HOST_USER = env.EMAIL_HOST_USER
-EMAIL_HOST_PASSWORD = env.EMAIL_HOST_PASSWORD
-EMAIL_USE_TLS = env.EMAIL_USE_TLS
-DEFAULT_FROM_EMAIL = env.EMAIL_FROM
+globals().update(build_email_config(EMAIL_BACKEND))
 
 FRONTEND_URL = env.FRONTEND_URL
 
