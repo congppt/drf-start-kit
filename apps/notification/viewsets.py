@@ -28,10 +28,11 @@ class NotificationViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
     @action(detail=True, methods=["post"], url_path="mark-as-read")
     def mark_as_read(self, request, pk=None):
         notification = self.get_object()
-        services.mark_as_read(notification)
+        services.mark_as_read(models.Notification.objects.filter(pk=notification.pk))
         return Response(status=status.HTTP_204_NO_CONTENT)
 
     @action(detail=False, methods=["post"], url_path="mark-all-as-read")
     def mark_all_as_read(self, request):
-        services.mark_all_as_read(user=request.user)
+        queryset = self.filter_queryset(self.get_queryset())
+        services.mark_as_read(queryset)
         return Response(status=status.HTTP_204_NO_CONTENT)

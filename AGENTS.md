@@ -1,0 +1,54 @@
+# AGENTS.md
+
+Coding conventions for this repository.
+
+## Module Boundaries (`apps/`, `utils/`, `extensions/`)
+
+- **Django apps (`apps/`)**: Follow all facade rules below — prefer project facades under `extensions/` over importing directly from Django or DRF.
+- **Pure utilities (`utils/`)**: **Must not** import Django-related modules (`django`, `rest_framework`, `django_filters`, etc.). Keep `utils/` framework-agnostic pure Python.
+- **Django-dependent utilities (`extensions/`)**: Any utility or helper that needs to import Django-related modules must be declared under `extensions/`, not `utils/`.
+
+## Time & Clock (`apps/`)
+
+- Use `clock` from `extensions.time` instead of `django.utils.timezone`:
+  ```python
+  from extensions.time import clock
+
+  now = clock.now()
+  today = clock.local_date()
+  ```
+- Do not call `timezone.now()`, `timezone.localtime()`, `timezone.localdate()`, or `timezone.make_aware()` directly; use `clock` methods (`now`, `is_past`, `is_future`, `ensure_aware`, `local_date`, `local_time`, `combine_local`, `parse`).
+
+## Exceptions (`apps/`)
+
+- **Do not** import exceptions from `django` or `rest_framework.exceptions`.
+- **Service / application layer (`services.py`)**:
+  - Only raise subclasses of `ApplicationError` from `extensions.exceptions.application` (`Conflict`, `Forbidden`, `NotFound`, or app-specific subclasses of `ApplicationError` / `application_error_class(...)`).
+  - Never raise presentation/DRF exceptions (e.g. `ValidationError`) or Django exceptions (e.g. `ObjectDoesNotExist`, `PermissionDenied`) from services.
+- **Presentation layer (serializers / views)**:
+  - Import presentation exceptions (such as `ValidationError`) from `extensions.exceptions.presentation`.
+  - Do not manually re-raise framework HTTP exceptions (`NotAuthenticated`, `PermissionDenied`, `NotFound`, etc.) that are handled by DRF's auth/permission stack.
+
+## DRF-Style Imports (`apps/`)
+
+- Import DRF-style building blocks from `extensions` instead of `rest_framework` or `django_filters`:
+  - `from extensions import serializers` (instead of `rest_framework.serializers`)
+  - `from extensions import viewsets` (instead of `rest_framework.viewsets`)
+  - `from extensions import mixins` (instead of `rest_framework.mixins`)
+  - `from extensions import filters` (instead of `django_filters` / `rest_framework.filters`)
+  - `from extensions import permissions` (instead of `rest_framework.permissions`)
+  - `from extensions import pagination` (instead of `rest_framework.pagination`)
+  - `from extensions import relations` (instead of `rest_framework.relations`)
+  - `from extensions import routers` (instead of `rest_framework.routers`)
+  - `from extensions import throttling` (instead of `rest_framework.throttling`)
+
+## Models & ORM Expressions (`apps/`)
+
+- **Model fields, base models, constraints, and `on_delete` constants**: import from `extensions.models` instead of `django.db.models`:
+  ```python
+  from extensions import models
+  ```
+- **ORM expressions, aggregates, DB functions, `Q`, `F`, and `QuerySet`**: import from `extensions.models.expressions` instead of `django.db.models`, `django.db.models.functions`, or `django.contrib.postgres.aggregates`:
+  ```python
+  from extensions.models.expressions import Count, F, Q, QuerySet, Value
+  ```
