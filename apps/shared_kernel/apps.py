@@ -1,8 +1,9 @@
+from uuid import uuid4
+
 from django.apps import AppConfig
-from django.conf import settings
 from django.db import connection
 
-from apps.shared_kernel.registries import PROBE_TIMEOUT_SECONDS, register_check
+from apps.shared_kernel.registries import register_check
 
 
 def _check_database() -> bool:
@@ -15,22 +16,17 @@ def _check_database() -> bool:
         connection.close()
 
 
-def _check_redis() -> bool | None:
-    backend = settings.CACHES["default"]["BACKEND"]
-    if "dummy" in backend.lower():
-        return None
+def _check_cache() -> bool | None:
+    from django.core.cache import cache
 
-    import redis
-
-    client = redis.Redis.from_url(
-        settings.CACHES["default"]["LOCATION"],
-        socket_connect_timeout=PROBE_TIMEOUT_SECONDS,
-        socket_timeout=PROBE_TIMEOUT_SECONDS,
-    )
+    # Compatible with any backends.
+    key = f".health/{uuid4().hex}"
     try:
-        return bool(client.ping())
-    finally:
-        client.close()
+        cache.set(key, "1", timeout=5)
+        cache.delete(key)
+    except Exception:
+        return False
+    return True
 
 
 class SharedKernelConfig(AppConfig):
@@ -38,4 +34,4 @@ class SharedKernelConfig(AppConfig):
 
     def ready(self):
         register_check("database", _check_database)
-        register_check("redis", _check_redis)
+        register_check("cache", _check_cache)
