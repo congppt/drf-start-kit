@@ -1,27 +1,30 @@
 name: backend-app
 
+x-app-environment: &app-environment
+  DB_URL: postgresql://postgres:postgres@db:5432/postgres
+  REDIS_URL: redis://redis:6379
+  STORAGE__ENDPOINT: rustfs:9000
+  STORAGE__PUBLIC_URL: ${STORAGE__PUBLIC_URL:-http://localhost:9000}
+  STORAGE__ACCESS_KEY: rustfsadmin
+  STORAGE__SECRET_KEY: rustfsadmin
+  STORAGE__BUCKET: media
+  STORAGE__PUBLIC_PREFIX: public/
+  STORAGE__PRIVATE_PREFIX: private/
+  GUNICORN_WORKERS: ${GUNICORN_WORKERS:-4}
+  HUEY_WORKERS: ${HUEY_WORKERS:-6}
+  OTEL_SERVICE_NAME: ${OTEL_SERVICE_NAME:-backend-app}
+  OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://alloy:4317
+  OTEL_EXPORTER_OTLP_PROTOCOL: grpc
+
 x-app-build: &app-build
   build:
     context: .
   env_file:
     - .env
-  environment:
-    DB_URL: postgresql://postgres:postgres@db:5432/postgres
-    REDIS_URL: redis://redis:6379
-    STORAGE__ENDPOINT: rustfs:9000
-    STORAGE__PUBLIC_URL: http://localhost:9000
-    STORAGE__ACCESS_KEY: rustfsadmin
-    STORAGE__SECRET_KEY: rustfsadmin
-    STORAGE__BUCKET: media
-    STORAGE__PUBLIC_PREFIX: public/
-    STORAGE__PRIVATE_PREFIX: private/
-    GUNICORN_WORKERS: ${GUNICORN_WORKERS:-4}
-    HUEY_WORKERS: ${HUEY_WORKERS:-6}
+  environment: *app-environment
 
 x-app-common: &app-common
   <<: *app-build
-  volumes:
-    - ./logs:/dist/logs
   depends_on:
     db:
       condition: service_healthy
@@ -31,13 +34,15 @@ x-app-common: &app-common
       condition: service_completed_successfully
     migrate:
       condition: service_completed_successfully
+    alloy:
+      condition: service_started
   restart: unless-stopped
 
 services:
   migrate:
     <<: *app-build
     container_name: backend-app-migrate
-    command: ["sh", "-c", "python manage.py migrate --noinput && python manage.py migrate --database=logs --noinput"]
+    command: ["python", "manage.py", "migrate", "--noinput"]
     depends_on:
       db:
         condition: service_healthy
@@ -58,8 +63,13 @@ services:
       - --graceful-timeout
       - "300"
       - --no-control-socket
+    environment:
+      <<: *app-environment
+      LOG_FILE: /var/log/app/server.log
+    volumes:
+      - app-logs:/var/log/app
     ports:
-      - 8000:8000
+      - "${SERVER_PORT:-8000}:8000"
     healthcheck:
       test:
         [
@@ -73,10 +83,16 @@ services:
   worker:
     <<: *app-common
     container_name: backend-app-worker
-    command: ["python", "manage.py", "run_huey"]
+    # Set the name in the command so this service keeps the shared environment map.
+    command: ["sh", "-c", "OTEL_SERVICE_NAME=${OTEL_WORKER_SERVICE_NAME:-backend-app-worker} python manage.py run_huey"]
+    environment:
+      <<: *app-environment
+      LOG_FILE: /var/log/app/worker.log
+    volumes:
+      - app-logs:/var/log/app
 
   db:
-    image: postgres:16-alpine
+    image: postgres:19.0
     container_name: backend-app-db
     restart: unless-stopped
     environment:
@@ -84,9 +100,7 @@ services:
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: postgres
     volumes:
-      - db-data:/var/lib/postgresql/data
-    ports:
-      - 5432:5432
+      - db-data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
       interval: 10s
@@ -94,14 +108,12 @@ services:
       retries: 5
 
   redis:
-    image: redis:7-alpine
+    image: redis:8.12.2
     container_name: backend-app-redis
     restart: unless-stopped
     command: redis-server --save 60 1 --loglevel warning
     volumes:
       - redis-data:/data
-    ports:
-      - 6379:6379
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
@@ -109,7 +121,7 @@ services:
       retries: 5
 
   rustfs:
-    image: rustfs/rustfs:1.0.0
+    image: rustfs/rustfs:1.1.0
     container_name: backend-app-rustfs
     restart: unless-stopped
     command: ["/data"]
@@ -123,10 +135,10 @@ services:
     volumes:
       - rustfs-data:/data
     ports:
-      - 9000:9000
-      - 9001:9001
+      - "${RUSTFS_PORT:-9000}:9000"
+      - "${RUSTFS_CONSOLE_PORT:-9001}:9001"
   rustfs-init:
-    image: amazon/aws-cli:2.22.35
+    image: amazon/aws-cli:2.44.5
     container_name: backend-app-rustfs-init
     depends_on:
       - rustfs
@@ -161,7 +173,63 @@ services:
         POLICY=$$(printf '%s' "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Sid\":\"PublicReadPrefix\",\"Effect\":\"Allow\",\"Principal\":\"*\",\"Action\":[\"s3:GetObject\"],\"Resource\":[\"arn:aws:s3:::$$BUCKET/$$PUBLIC_PREFIX*\"]}]}")
         aws --endpoint-url "$$ENDPOINT" s3api put-bucket-policy --bucket "$$BUCKET" --policy "$$POLICY"
 
+  tempo:
+    image: grafana/tempo:3.1.2
+    container_name: backend-app-tempo
+    command: ["-config.file=/etc/tempo.yaml"]
+    volumes:
+      - ./observability/tempo.yaml:/etc/tempo.yaml:ro
+      - tempo-data:/var/tempo
+    restart: unless-stopped
+
+  loki:
+    image: grafana/loki:3.7.11
+    container_name: backend-app-loki
+    command: ["-config.file=/etc/loki/loki.yaml"]
+    volumes:
+      - ./observability/loki.yaml:/etc/loki/loki.yaml:ro
+      - loki-data:/loki
+    restart: unless-stopped
+
+  alloy:
+    image: grafana/alloy:v1.23.0
+    container_name: backend-app-alloy
+    command:
+      - run
+      - /etc/alloy/config.alloy
+      - --storage.path=/var/lib/alloy/data
+    volumes:
+      - ./observability/alloy.alloy:/etc/alloy/config.alloy:ro
+      - app-logs:/var/log/app:ro
+      - alloy-data:/var/lib/alloy/data
+    depends_on:
+      - loki
+      - tempo
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:13.4.0
+    container_name: backend-app-grafana
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./observability/grafana-datasources.yaml:/etc/grafana/provisioning/datasources/datasources.yaml:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "${GRAFANA_PORT:-3001}:3000"
+    depends_on:
+      - tempo
+      - loki
+    restart: unless-stopped
+
 volumes:
   db-data:
   redis-data:
   rustfs-data:
+  tempo-data:
+  loki-data:
+  alloy-data:
+  grafana-data:
+  app-logs:

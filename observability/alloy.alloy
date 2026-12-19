@@ -1,0 +1,55 @@
+// Receive traces from the app and forward them to Tempo.
+// Tail every log file logtee keeps. Rotation leaves a finished file at the
+// same path and writes later lines to a new path, for example server.log.2.
+// Positions are stored by path under --storage.path, so a restart continues
+// each file at the offset already read, including a file finished while Alloy was down.
+// file_match discovers a file created after Alloy started.
+
+otelcol.receiver.otlp "default" {
+  grpc {
+    endpoint = "0.0.0.0:4317"
+  }
+
+  output {
+    traces = [otelcol.exporter.otlp.tempo.input]
+  }
+}
+
+otelcol.exporter.otlp "tempo" {
+  client {
+    endpoint = "tempo:4317"
+    tls {
+      insecure = true
+    }
+  }
+}
+
+loki.source.file "server" {
+  targets = [
+    {__path__ = "/var/log/app/server.log*", service = "server", job = "backend-app"},
+  ]
+  forward_to = [loki.write.default.receiver]
+
+  file_match {
+    enabled     = true
+    sync_period = "2s"
+  }
+}
+
+loki.source.file "worker" {
+  targets = [
+    {__path__ = "/var/log/app/worker.log*", service = "worker", job = "backend-app"},
+  ]
+  forward_to = [loki.write.default.receiver]
+
+  file_match {
+    enabled     = true
+    sync_period = "2s"
+  }
+}
+
+loki.write "default" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

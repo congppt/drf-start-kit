@@ -10,13 +10,12 @@ If neither is set, the SDK uses ``unknown_service``.
 Traces export over OTLP when ``OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`` or
 ``OTEL_EXPORTER_OTLP_ENDPOINT`` is set. The traces variable is signal-specific
 and wins; the other is the shared default for traces, metrics, and logs.
-Instrumentation still runs without an exporter so request spans and
-``X-Trace-ID`` exist locally. ``OTEL_SDK_DISABLED=true`` skips setup.
+Point that endpoint at the collector, not at Tempo. Instrumentation still
+runs without an exporter so request spans and ``X-Trace-ID`` exist locally.
+``OTEL_SDK_DISABLED=true`` skips setup.
 
-Log records get ``otelTraceID`` / ``otelSpanID``. Logs stay on the existing
-console handler; this module does not attach an OTLP log exporter. Loki
-collects those stdout lines (Promtail, Alloy, or a collector filelog
-receiver), not via an OTLP traces variable.
+Log records get ``otelTraceID`` / ``otelSpanID``. Logs stay on the console
+handler. This module does not attach an OTLP log exporter.
 """
 
 from __future__ import annotations

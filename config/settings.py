@@ -126,6 +126,7 @@ MIDDLEWARE = [
 # Idempotency needs Redis/Memcached atomic add; LOCAL uses DummyCache.
 if not DEBUG:
     MIDDLEWARE.append("extensions.middlewares.IdempotencyMiddleware")
+
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,

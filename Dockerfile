@@ -25,6 +25,7 @@ RUN adduser \
     appuser
 
 # Install curl for health checks, gettext for Django message compilation, and gosu to drop privileges.
+# Log rotation is done by logtee.py, so the image does not need rotatelogs.
 # Before pip so a requirements.txt change does not invalidate this layer.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl gettext gosu \
@@ -41,7 +42,7 @@ RUN --mount=type=cache,target=/root/.cache/pip \
 # Copy the source code into the container.
 COPY . .
 
-RUN sed -i 's/\r$//' /dist/entrypoint.sh \
+RUN sed -i 's/\r$//' /dist/entrypoint.sh /dist/logtee.py \
     && chmod +x /dist/entrypoint.sh \
     && django-admin compilemessages \
     && chown -R appuser:appuser /dist
