@@ -16,7 +16,7 @@ Actor helpers::
     )
 
 HTTP requests are bound by ``extensions.audit.middleware.AuditActorMiddleware``
-(after JWT auth sets ``request.user``; also re-exported from
+(after authentication sets ``request.user``; also re-exported from
 ``extensions.middlewares``). Readable actor names::
 
     User.objects.annotate_actors()

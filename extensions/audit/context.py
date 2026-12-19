@@ -2,7 +2,7 @@
 Per-task audit actor for the current call (``contextvars.ContextVar``).
 
 HTTP requests are bound by ``AuditActorMiddleware`` from ``request.user``
-(set earlier by ``JWTAuthenticationMiddleware``). ``AuditableModel`` writes
+(set earlier by authentication middleware). ``AuditableModel`` writes
 use ``performed_by=`` when given, otherwise ``require_actor()`` from this
 context. Workers and management commands ``bind_actor`` at entry (or pass
 ``performed_by`` explicitly).

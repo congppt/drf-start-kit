@@ -1,3 +1,5 @@
+import logging
+
 from django.conf import settings
 from django.contrib.auth.tokens import default_token_generator
 from django.utils.encoding import force_bytes
@@ -7,7 +9,8 @@ from huey.contrib import djhuey
 
 from extensions.email import send_templated_email
 from apps.user.models import User
-from utils.log import logger
+
+logger = logging.getLogger(__name__)
 
 
 @djhuey.db_task()

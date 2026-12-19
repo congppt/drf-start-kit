@@ -46,7 +46,6 @@ if HUEY_WORKERS < 1:
 DB_POOL_MIN_SIZE = 1
 DB_POOL_MAX_SIZE = 4
 
-LOG_RETENTION = int(os.getenv("LOG_RETENTION", "60"))
 
 FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:3000").rstrip("/")
 # FRONTEND_URL might include context root(`https://example.com/example`); CORS only compares origin

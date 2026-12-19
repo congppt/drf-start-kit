@@ -1,13 +1,16 @@
 """Delete ``FileAsset`` rows / clear attachments on a record field."""
 
+import logging
+
 from django.contrib.contenttypes.models import ContentType
 from django.core.files.storage import default_storage
 from django.db import transaction
 from django.db.models import QuerySet
 from extensions.storage import ObjectStorageCapabilities
-from utils.log import logger
 
 from ..models import FileAsset, FileAttachment, FileAttachmentMixin
+
+logger = logging.getLogger(__name__)
 
 
 def delete_assets(queryset: QuerySet[FileAsset]) -> int:

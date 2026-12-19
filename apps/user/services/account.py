@@ -1,3 +1,5 @@
+import logging
+
 from apps.attachment.models import FileAsset
 from apps.attachment.services import delete_assets, save_assets
 from apps.user.models import User
@@ -5,13 +7,17 @@ from django.db import IntegrityError, transaction
 from django.utils.translation import gettext_lazy as _
 from extensions.audit.context import require_actor
 from extensions.exceptions.application import Conflict
-from utils.log import logger
+
+logger = logging.getLogger(__name__)
 
 
 def _handle_integrity_error(exc: IntegrityError) -> Conflict:
     diag = getattr(exc.__cause__, "diag", None)
     constraint_name = getattr(diag, "constraint_name", None)
-    logger.warning("Database integrity conflict in user service", constraint_name=constraint_name)
+    logger.warning(
+        "Database integrity conflict in user service",
+        extra={"constraint_name": constraint_name},
+    )
     return Conflict(_("A database conflict occurred."))
 
 

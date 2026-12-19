@@ -1,5 +1,6 @@
 """Upload and claim ``FileAsset`` rows (server upload, client upload, link)."""
 
+import logging
 import mimetypes
 import os
 import uuid
@@ -19,10 +20,11 @@ from django.utils.translation import gettext_lazy as _
 from extensions.audit import PerformedBy, extract_actor_identifier
 from extensions.exceptions.application import Conflict
 from extensions.storage import ObjectStorageCapabilities
-from utils.log import logger
 
 from ..models import FileAsset, FileAttachment, FileAttachmentMixin, UploadStatus
 from .delete import clear_attachments
+
+logger = logging.getLogger(__name__)
 
 _DEFAULT_CONTENT_TYPE = "application/octet-stream"
 _CONTENT_TYPE_MAX_LENGTH = FileAsset._meta.get_field("content_type").max_length

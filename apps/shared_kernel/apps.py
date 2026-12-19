@@ -35,3 +35,6 @@ class SharedKernelConfig(AppConfig):
     def ready(self):
         register_check("database", _check_database)
         register_check("cache", _check_cache)
+        from extensions.config.telemetry import setup
+
+        setup()

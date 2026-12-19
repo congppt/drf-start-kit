@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 
 import os
+import sys
 from pathlib import Path
 
 import env
@@ -22,7 +23,6 @@ from extensions.config import (
     build_huey_config,
     build_storage_options,
 )
-from utils.log import LOG_DIR
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -40,7 +40,7 @@ USE_X_FORWARDED_HOST = True
 ALLOWED_HOSTS = env.ALLOWED_HOSTS
 
 CORS_ALLOWED_ORIGINS = [env.FRONTEND_ORIGIN]
-CORS_EXPOSE_HEADERS = ["Content-Disposition"]
+CORS_EXPOSE_HEADERS = ["Content-Disposition", "X-Trace-ID"]
 
 # Application definition
 INSTALLED_APPS = [
@@ -61,7 +61,6 @@ INSTALLED_APPS = [
     # Apps
     "apps.shared_kernel",
     "apps.attachment",  # optional app for storing files
-    # "apps.journal",  # optional app for querying logs
     "apps.user",
     "apps.identity",
     "apps.notification",
@@ -80,7 +79,7 @@ REST_FRAMEWORK = {
         # 'djangorestframework_camel_case.parser.CamelCaseMultiPartParser',
         "djangorestframework_camel_case.parser.CamelCaseJSONParser",
     ),
-    "DEFAULT_AUTHENTICATION_CLASSES": ("rest_framework_simplejwt.authentication.JWTAuthentication",),
+    "DEFAULT_AUTHENTICATION_CLASSES": ("extensions.auth.JWTAuthentication",),
     "DEFAULT_FILTER_BACKENDS": [
         "extensions.filters.DjangoFilterBackend",
         "extensions.filters.SearchFilter",
@@ -117,7 +116,7 @@ MIDDLEWARE = [
     # 'django.middleware.csrf.CsrfViewMiddleware',
     # Session AuthenticationMiddleware is unused: API auth is Bearer JWT.
     # 'django.contrib.auth.middleware.AuthenticationMiddleware',
-    "extensions.middlewares.jwt_auth.JWTAuthenticationMiddleware",
+    "extensions.middlewares.JWTAuthenticationMiddleware",
     "extensions.middlewares.AuditActorMiddleware",
     # 'django.contrib.messages.middleware.MessageMiddleware',
     # 'django.middleware.clickjacking.XFrameOptionsMiddleware',
@@ -127,9 +126,31 @@ MIDDLEWARE = [
 # Idempotency needs Redis/Memcached atomic add; LOCAL uses DummyCache.
 if not DEBUG:
     MIDDLEWARE.append("extensions.middlewares.IdempotencyMiddleware")
-# Disable default logging configuration
 LOGGING = {
     "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "json": {
+            "()": "pythonjsonlogger.json.JsonFormatter",
+            "format": "%(asctime)s %(levelname)s %(name)s %(message)s",
+        },
+        "console": {
+            "format": "%(asctime)s | %(levelname)s | %(name)s:%(lineno)d - %(message)s",
+            "datefmt": "%Y-%m-%d %H:%M:%S",
+        },
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "stream": sys.stdout,
+            "formatter": "json" if env.IS_PRODUCTION else "console",
+            "level": "INFO" if env.IS_PRODUCTION else "DEBUG",
+        },
+    },
+    "root": {
+        "handlers": ["console"],
+        "level": "INFO" if env.IS_PRODUCTION else "DEBUG",
+    },
 }
 
 ROOT_URLCONF = "config.urls"
@@ -155,24 +176,15 @@ WSGI_APPLICATION = "config.wsgi.application"
 # Database
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
 
-LOG_DB = "logs"
-
 DATABASES = {
     "default": build_database_config(
         env.DB_URL,
         db_pool_min_size=env.DB_POOL_MIN_SIZE,
         db_pool_max_size=env.DB_POOL_MAX_SIZE,
     ),
-    LOG_DB: {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / LOG_DIR / f"{LOG_DB}.sqlite3",
-        "ATOMIC_REQUESTS": False,
-    },
 }
 
 HUEY = build_huey_config(env.DB_URL, huey_workers=env.HUEY_WORKERS)
-
-DATABASE_ROUTERS = ["apps.journal.db_router.LogDBRouter"] if "apps.journal" in INSTALLED_APPS else []
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 

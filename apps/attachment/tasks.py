@@ -1,3 +1,4 @@
+import logging
 from datetime import timedelta
 
 from huey import crontab
@@ -6,10 +7,11 @@ from huey.contrib import djhuey
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
-from utils.log import logger
 
 from .models import FileAsset, UploadStatus
 from .services import delete_assets
+
+logger = logging.getLogger(__name__)
 
 
 @djhuey.db_periodic_task(crontab(minute="0", hour="0"))

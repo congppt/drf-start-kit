@@ -1,7 +1,5 @@
 import contextlib
-import os
-import time
-import uuid
+import logging
 from typing import Any
 from urllib.parse import parse_qs
 
@@ -11,12 +9,12 @@ from django.core.exceptions import ImproperlyConfigured
 from django.urls import Resolver404, resolve
 from django.views.generic import RedirectView
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
+from opentelemetry import trace
 from rest_framework.permissions import SAFE_METHODS
 
 from extensions import viewsets
-from utils.log import LOG_DIR, LOG_OPTS, LogLevel, logger
 
-API_LOG_NAME = __name__
+logger = logging.getLogger(__name__)
 
 _SENSITIVE_KEYWORDS = frozenset(
     {
@@ -35,25 +33,12 @@ _SENSITIVE_KEYWORDS = frozenset(
 _CORRELATION_HEADERS = (
     "idempotency-key",
     "x-correlation-id",
-    "traceparent",
 )
 
 _WHITELIST_VIEW_CLASSES = (
     RedirectView,
     SpectacularAPIView,
     SpectacularSwaggerView,
-)
-
-
-def _is_api_log(record):
-    return record["name"] == API_LOG_NAME
-
-
-logger.add(
-    os.path.join(LOG_DIR, "{time:YY-MM-DD}.api.json"),
-    level=LogLevel.INFO,
-    filter=_is_api_log,
-    **LOG_OPTS,
 )
 
 
@@ -74,9 +59,35 @@ def _censor(data: Any) -> Any:
     return data
 
 
+def _current_trace_id() -> str | None:
+    span_context = trace.get_current_span().get_span_context()
+    if span_context.is_valid:
+        return format(span_context.trace_id, "032x")
+    return None
+
+
+def is_whitelisted(request) -> bool:
+    """True when the resolved view is excluded from request logs and traces."""
+    return is_whitelisted_path(request.path_info)
+
+
+def is_whitelisted_path(path: str) -> bool:
+    try:
+        match = resolve(path)
+    except (Resolver404, ImproperlyConfigured):
+        return False
+
+    view = match.func
+    view_class = view if isinstance(view, type) else getattr(view, "cls", None) or getattr(view, "view_class", None)
+    if isinstance(view_class, type) and issubclass(view_class, _WHITELIST_VIEW_CLASSES):
+        return True
+
+    return not viewsets.get_view_attr(view, "request_log", True)
+
+
 def whitelist(view):
     """
-    Whitelist a view out of LoggingMiddleware.
+    Exclude a view from request logs and traces.
 
     Prefer for FBVs. Classes in ``_WHITELIST_VIEW_CLASSES`` are already covered —
     wrapping them is a no-op::
@@ -94,6 +105,13 @@ def whitelist(view):
 
 
 class LoggingMiddleware:
+    """
+    Logs only request context that OpenTelemetry HTTP instrumentation does not
+    capture automatically (authenticated ``user_id`` / ``username``, censored
+    query/body, custom correlation headers). Trace context (``otelTraceID`` /
+    ``otelSpanID``) is injected by ``opentelemetry-instrumentation-logging``.
+    """
+
     async_capable = True
     sync_capable = False
 
@@ -103,57 +121,37 @@ class LoggingMiddleware:
             markcoroutinefunction(self)
 
     async def __call__(self, request):
-        if self._is_whitelisted(request):
+        if is_whitelisted(request):
             return await self.get_response(request)
 
-        start = time.perf_counter()
-        extra = self._extract_client_info(request)
+        extra = self._extract_audit_info(request)
         response = await self.get_response(request)
-        extra["duration"] = time.perf_counter() - start
         extra["status_code"] = response.status_code
-        extra["username"] = self._extract_username(request)
-        response.headers["X-Request-ID"] = extra["id"]
-        logger.info("", **extra)
+        extra.update(self._extract_user(request))
+        if trace_id := _current_trace_id():
+            response.headers["X-Trace-ID"] = trace_id
+        logger.info("", extra=extra)
         return response
 
     def process_exception(self, request, exception):
         # Registered by Django via hasattr() in load_middleware; runs for view/render errors.
-        if self._is_whitelisted(request):
+        if is_whitelisted(request):
             return None
-        extra = self._extract_client_info(request)
-        extra["username"] = self._extract_username(request)
-        logger.opt(exception=exception).exception(str(exception), **extra)
+        extra = self._extract_audit_info(request)
+        extra.update(self._extract_user(request))
+        logger.exception(str(exception), exc_info=exception, extra=extra)
         return None
 
-    def _is_whitelisted(self, request) -> bool:
-        try:
-            match = resolve(request.path_info)
-        except (Resolver404, ImproperlyConfigured):
-            return False
-
-        view = match.func
-        view_class = view if isinstance(view, type) else getattr(view, "cls", None) or getattr(view, "view_class", None)
-        if isinstance(view_class, type) and issubclass(view_class, _WHITELIST_VIEW_CLASSES):
-            return True
-
-        return not viewsets.get_view_attr(view, "request_log", True)
-
-    def _extract_client_info(self, request) -> dict[str, Any]:
-        extra = {
-            "id": self._extract_request_id(request),
-            "ip_address": self._extract_ip(request),
+    def _extract_audit_info(self, request) -> dict[str, Any]:
+        extra: dict[str, Any] = {
+            "method": request.method,
             "path": request.path,
             "query_params": _censor(request.GET.dict()),
-            "method": request.method,
-            "protocol": request.scheme,
-            "protocol_version": request.META.get("SERVER_PROTOCOL"),
-            "content_type": request.headers.get("content-type"),
-            "user_agent": request.headers.get("user-agent"),
         }
         if correlation := self._extract_headers(request):
             extra["headers"] = correlation
 
-        content_type = extra["content_type"]
+        content_type = request.headers.get("content-type")
         if request.method not in SAFE_METHODS and content_type:
             body = request.body
             parsed_body = "[binary]"
@@ -173,27 +171,17 @@ class LoggingMiddleware:
             extra["body"] = _censor(parsed_body)
         return extra
 
-    def _extract_request_id(self, request) -> str:
-        request_id = getattr(request, "request_id", None)
-        if request_id:
-            return request_id
-        request_id = request.headers.get("x-request-id") or str(uuid.uuid4())
-        request.request_id = request_id
-        return request_id
-
-    def _extract_ip(self, request) -> str | None:
-        ip_addresses = request.headers.get("x-forwarded-for")
-        if ip_addresses:
-            return ip_addresses.split(",")[0].strip()
-        return request.META.get("REMOTE_ADDR")
-
     def _extract_headers(self, request) -> dict[str, str]:
         headers = request.headers
         return {name: value for name in _CORRELATION_HEADERS if (value := headers.get(name))}
 
-    def _extract_username(self, request) -> str | None:
+    def _extract_user(self, request) -> dict[str, Any]:
+        # Username is unique only among live rows; soft-deleted accounts can reuse it.
+        user_id = None
+        username = None
         with contextlib.suppress(Exception):
             user = request.user
             if getattr(user, "is_authenticated", False):
-                return user.username
-        return None
+                user_id = user.pk
+                username = user.username
+        return {"user_id": user_id, "username": username}

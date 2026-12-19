@@ -1,9 +1,11 @@
+import logging
+
 from django.utils import timezone
 from huey import crontab
 from huey.contrib import djhuey
 from rest_framework_simplejwt.token_blacklist.models import OutstandingToken
 
-from utils.log import logger
+logger = logging.getLogger(__name__)
 
 
 @djhuey.db_periodic_task(crontab(minute="30", hour="3"))
