@@ -61,6 +61,7 @@ INSTALLED_APPS = [
     # Apps
     "apps.shared_kernel",
     "apps.attachment",  # optional app for storing files
+    "apps.department",
     "apps.user",
     "apps.identity",
     "apps.notification",
@@ -201,6 +202,7 @@ CACHES = {
 
 SIMPLE_JWT = {
     "TOKEN_OBTAIN_SERIALIZER": "apps.identity.serializers.TokenSerializer",
+    "USER_AUTHENTICATION_RULE": "apps.user.authentication.user_can_authenticate",
     "ACCESS_TOKEN_LIFETIME": timedelta(days=30) if DEBUG else timedelta(minutes=5),
     "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
     "ROTATE_REFRESH_TOKENS": True,

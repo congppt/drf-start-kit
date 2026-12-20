@@ -79,7 +79,7 @@ class BulkInsertHierarchySerializer(BulkInsertSerializer):
                 # String left by VirtualParentField = in-batch virtual_id (earlier row).
                 parent_val = created_by_virtual[normalize_bulk_key(parent_val)]
             instance = model(**attrs)
-            # pk from __init__ (uuid7); earlier set_parent calls already filled parent.path.
+            # pk from the model default (or payload); earlier set_parent calls filled parent.path.
             instance.set_parent(parent_val)
             if virtual_raw is not None:
                 created_by_virtual[normalize_bulk_key(virtual_raw)] = instance

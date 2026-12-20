@@ -1,13 +1,20 @@
-import uuid
 from typing import Self, override
 
+from django.core import checks
 from django.db import models
 from django.db.models import F, Value
 from django.db.models.functions import Concat, Substr
 
 
 class HierarchyMixin(models.Model):
-    uid = models.UUIDField(primary_key=True, default=uuid.uuid7, editable=False)
+    """Adjacency list (``parent``) plus a materialized ``path``.
+
+    Behavior only — the concrete model declares its own primary key, so the
+    single-PK rule stays with the model (no inherited field to remove). The PK
+    must be set before ``save()``, because ``path`` embeds it: give the PK a
+    default (e.g. ``uuid.uuid7``) or take it from the payload.
+    """
+
     path = models.CharField(db_index=True, max_length=2048)
     parent = models.ForeignKey(
         "self",
@@ -20,8 +27,27 @@ class HierarchyMixin(models.Model):
     class Meta:
         abstract = True
 
+    @classmethod
+    def _check_hierarchy_primary_key(cls) -> list[checks.Error]:
+        if isinstance(cls._meta.pk, models.AutoField):
+            return [
+                checks.Error(
+                    "HierarchyMixin paths embed the primary key, so it must exist "
+                    "before INSERT. Declare a primary key field instead of relying "
+                    "on the implicit AutoField.",
+                    obj=cls,
+                    id="hierarchy.E001",
+                )
+            ]
+        return []
+
+    @classmethod
+    @override
+    def check(cls, **kwargs):
+        return [*super().check(**kwargs), *cls._check_hierarchy_primary_key()]
+
     @staticmethod
-    def _path_segment(pk: uuid.UUID) -> str:
+    def _path_segment(pk: object) -> str:
         return str(pk)
 
     def _build_path(self, parent: Self | None) -> str:
@@ -61,17 +87,23 @@ class HierarchyMixin(models.Model):
     def save(self, *args, **kwargs):
         """Persist the row and keep ``path`` consistent with ``parent``.
 
-        ``uid``'s ``uuid.uuid7`` default assigns ``pk`` in ``__init__``, so
-        :meth:`_build_path` is always well-defined. Sync is a single comparison:
-        ``expected`` from the current ``parent`` vs ``old_path`` on the instance.
+        A PK is required up front: :meth:`_build_path` embeds it, so an unset PK
+        would store ``/None/``. Sync is a single comparison — ``expected`` from
+        the current ``parent`` vs ``old_path`` on the instance:
 
         * **``expected != old_path``** — validate ``parent``, set ``path`` to
           ``expected``, save, then run the descendant ``UPDATE`` only when
           ``old_path`` is non-empty (row already had a stored prefix). An empty
-          ``old_path`` means first insert; ``path__startswith='')`` would match every
-          row, so reparent is skipped.
+          ``old_path`` means first insert; ``path__startswith='')`` would match
+          every row, so reparent is skipped.
         * **Equal** — delegate to :meth:`Model.save` only.
         """
+        if self.pk is None:
+            raise ValueError(
+                f"{type(self).__name__} needs a primary key before save: hierarchy "
+                "paths embed it. Declare the PK with a default or set it from the payload."
+            )
+
         expected = self._build_path(self.parent)
         old_path = self.path
         if expected == old_path:

@@ -1,6 +1,7 @@
 from apps.attachment.models import FileAsset, UploadStatus
 from apps.attachment.serializers import FileClientUploadSerializer, FilePolicyMixin
 from apps.attachment.services import get_asset_download_url
+from apps.department.models import Department, DepartmentStatus
 from apps.identity.models import Group
 from apps.identity.serializers import PermissionSerializer
 from django.contrib.auth import password_validation
@@ -38,6 +39,11 @@ class UserSerializer(serializers.ExcludeDeleteModelSerializer):
 
 class UserUpdateSerializer(serializers.ModelSerializer):
     groups = serializers.PrimaryKeyRelatedField(many=True, queryset=Group.objects.all())
+    # Only an active department may receive members.
+    department = serializers.PrimaryKeyRelatedField(
+        queryset=Department.objects.filter(status=DepartmentStatus.ACTIVE),
+        required=False,
+    )
     preferences = UserPreferencesSerializer(required=False)
 
     class Meta:
@@ -55,15 +61,29 @@ class UserUpdateSerializer(serializers.ModelSerializer):
         return value
 
     def update(self, instance: User, validated_data: dict):
+        # Explicit per field: the writable set is pinned here, so a new model
+        # field never reaches the service without a deliberate mapping.
         return services.update_user(
             instance,
             groups=validated_data.get("groups"),
-            **{k: v for k, v in validated_data.items() if k != "groups"},
+            email=validated_data.get("email"),
+            first_name=validated_data.get("first_name"),
+            last_name=validated_data.get("last_name"),
+            department=validated_data.get("department"),
+            preferences=validated_data.get("preferences"),
+            is_active=validated_data.get("is_active"),
+            is_staff=validated_data.get("is_staff"),
+            is_superuser=validated_data.get("is_superuser"),
         )
 
 
 class UserCreateSerializer(UserUpdateSerializer):
     password = serializers.CharField(validators=[password_validation.validate_password])
+    # ``department`` is NOT NULL on the model: required here, still active-only.
+    department = serializers.PrimaryKeyRelatedField(
+        queryset=Department.objects.filter(status=DepartmentStatus.ACTIVE),
+        required=True,
+    )
 
     class Meta:
         model = User
@@ -79,11 +99,14 @@ class UserCreateSerializer(UserUpdateSerializer):
             username=validated_data["username"],
             password=validated_data["password"],
             groups=validated_data["groups"],
-            **{
-                k: v
-                for k, v in validated_data.items()
-                if k not in {"username", "password", "groups"}
-            },
+            department=validated_data["department"],
+            email=validated_data.get("email", ""),
+            first_name=validated_data.get("first_name", ""),
+            last_name=validated_data.get("last_name", ""),
+            preferences=validated_data.get("preferences"),
+            is_active=validated_data.get("is_active", True),
+            is_staff=validated_data.get("is_staff", False),
+            is_superuser=validated_data.get("is_superuser", False),
         )
 
 
@@ -117,7 +140,10 @@ class UserSelfUpdateSerializer(UserAvatarFilePolicy, UserUpdateSerializer):
             instance,
             avatar=validated_data.get("avatar"),
             is_public=self.is_public,
-            **{k: v for k, v in validated_data.items() if k != "avatar"},
+            email=validated_data.get("email"),
+            first_name=validated_data.get("first_name"),
+            last_name=validated_data.get("last_name"),
+            preferences=validated_data.get("preferences"),
         )
 
 

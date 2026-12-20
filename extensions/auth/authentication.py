@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from django.utils.translation import gettext_lazy as _
 from rest_framework_simplejwt.authentication import JWTAuthentication as SimpleJWTAuthentication
+from rest_framework_simplejwt.exceptions import AuthenticationFailed
+from rest_framework_simplejwt.settings import api_settings
 
 _CACHE = "_jwt_authentication"
 
@@ -13,6 +16,10 @@ class JWTAuthentication(SimpleJWTAuthentication):
     The first ``authenticate()`` call, usually middleware, runs SimpleJWT and
     stores the outcome on the Django request. Later calls reuse that outcome:
     ``(user, token)``, ``None``, or the same auth error.
+
+    ``USER_AUTHENTICATION_RULE`` is applied here as well as on login/refresh, so
+    revoking a user (inactive account or inactive department) invalidates
+    already-issued access tokens instead of waiting for them to expire.
     """
 
     def authenticate(self, request):
@@ -30,3 +37,9 @@ class JWTAuthentication(SimpleJWTAuthentication):
             raise
         setattr(django_request, _CACHE, result)
         return result
+
+    def get_user(self, validated_token):
+        user = super().get_user(validated_token)
+        if not api_settings.USER_AUTHENTICATION_RULE(user):
+            raise AuthenticationFailed(_("User cannot authenticate."), code="user_not_allowed")
+        return user

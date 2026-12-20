@@ -61,6 +61,13 @@ class User(models.SoftDeleteAuditableModel, AbstractUser):
         on_delete=models.SET_NULL,
         related_name="+",
     )
+    AVATAR_IS_PUBLIC = True
+    department = models.ForeignKey(
+        "department.Department",
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="users",
+    )
     preferences = models.JSONField(default=dict)
 
     class Meta(AbstractUser.Meta):
@@ -109,5 +116,3 @@ class User(models.SoftDeleteAuditableModel, AbstractUser):
         if full_name:
             return f"{full_name} ({self.username})"
         return self.username
-
-    AVATAR_IS_PUBLIC = True
