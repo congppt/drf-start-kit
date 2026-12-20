@@ -1,5 +1,6 @@
 // Receive traces and metrics from the app.
 // Traces go to Tempo. Metrics are converted to Prometheus format and remote-written.
+// Alloy stays on the Compose network. It does not mount the host or the runtime socket.
 // Tail every log file logtee keeps. Rotation leaves a finished file at the
 // same path and writes later lines to a new path, for example server.log.2.
 // Positions are stored by path under --storage.path, so a restart continues
