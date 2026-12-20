@@ -1,6 +1,6 @@
 """Identity application services, split by concern."""
 
-from .group import ensure_default_groups
+from .bootstrap import ensure_default_groups
 from .password_reset import confirm_password_reset, request_password_reset
 from .token import blacklist_outstanding_refresh_tokens
 
