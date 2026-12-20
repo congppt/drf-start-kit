@@ -30,3 +30,11 @@ datasources:
         filterBySpanID: false
         customQuery: true
         query: '{service=~"server|worker"} |= `$${__trace.traceId}`'
+
+  - name: Prometheus
+    type: prometheus
+    uid: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    jsonData:
+      httpMethod: POST

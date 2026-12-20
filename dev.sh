@@ -81,9 +81,10 @@ ensure_env_file() {
     return
   fi
 
-  local root_password root_password_b64
+  local root_password root_password_b64 grafana_password
   root_password="$(generate_root_password)"
   root_password_b64="$(encode_base64 "$root_password")"
+  grafana_password="$(generate_root_password)"
 
   echo "Creating .env with development defaults"
   cat > .env <<EOF
@@ -103,10 +104,14 @@ STORAGE__PUBLIC_PREFIX=public/
 STORAGE__PRIVATE_PREFIX=private/
 STORAGE__PUBLIC_URL=http://localhost:9000
 STORAGE__SECURE=false
+GRAFANA_ADMIN_USER=admin
+GRAFANA_ADMIN_PASSWORD=${grafana_password}
 EOF
 
   echo "Root user: root"
   echo "Root password: ${root_password}"
+  echo "Grafana user: admin"
+  echo "Grafana password: ${grafana_password}"
 }
 
 install_gettext() {
@@ -192,27 +197,74 @@ run_python() {
   python "$@"
 }
 
+venv_python() {
+  if [[ -x .venv/bin/python ]]; then
+    printf '%s\n' .venv/bin/python
+    return
+  fi
+  if [[ -x .venv/Scripts/python.exe ]]; then
+    printf '%s\n' .venv/Scripts/python.exe
+  fi
+}
+
+install_uv() {
+  echo "uv was not found. Installing uv."
+  case "$(uname -s)" in
+    MINGW*|MSYS*|CYGWIN*)
+      powershell.exe -NoProfile -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+      ;;
+    *)
+      if ! command_exists curl; then
+        echo "curl is required to install uv." >&2
+        return 1
+      fi
+      curl -LsSf https://astral.sh/uv/install.sh | sh
+      ;;
+  esac
+
+  export PATH="${HOME}/.local/bin:${PATH}"
+  if [[ -n "${USERPROFILE:-}" ]]; then
+    if command_exists cygpath; then
+      export PATH="$(cygpath -u "$USERPROFILE")/.local/bin:${PATH}"
+    else
+      export PATH="${USERPROFILE}/.local/bin:${PATH}"
+    fi
+  fi
+}
+
+ensure_uv() {
+  if command_exists uv; then
+    return
+  fi
+
+  install_uv
+  if ! command_exists uv; then
+    echo "uv was installed but is not on PATH. Restart the shell and rerun this script." >&2
+    exit 1
+  fi
+}
+
 install_dependencies() {
-  if [[ ! -d .venv ]]; then
-    echo "Creating Python virtual environment"
-    python -m venv .venv
+  ensure_uv
+  echo "Ensuring Python 3.14"
+  uv python install 3.14
+
+  local py
+  py="$(venv_python)"
+  if [[ -z "$py" ]] || ! "$py" -c 'import sys; raise SystemExit(0 if sys.version_info[:2] == (3, 14) else 1)'; then
+    echo "Creating Python 3.14 virtual environment"
+    rm -rf .venv
+    uv venv --python 3.14 .venv
   else
     echo ".venv already exists"
   fi
 
-  activate_venv
-
-  echo "Installing Python dependencies with pip"
-  python -m pip install --upgrade pip
-  python -m pip install -r requirements.txt
+  echo "Installing Python dependencies with uv"
+  uv pip install -r requirements.txt --python "$(venv_python)"
 }
 
 setup_local() {
-  if ! command_exists python; then
-    echo "Python is required for local setup." >&2
-    exit 1
-  fi
-
+  ensure_uv
   ensure_env_file
   install_dependencies
 

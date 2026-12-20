@@ -2,6 +2,24 @@
 
 Coding conventions for this repository.
 
+## Python Environment
+
+- **Must** use the project virtualenv at `.venv`. Do not install project packages into the system Python, user site-packages, or any other environment.
+- **Must** install and sync libraries with `uv`. Do not use `pip`, `pip3`, or `python -m pip` for this repository.
+- If `uv` is not on `PATH`, install it first, then continue:
+  - Windows: `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`
+  - macOS / Linux: `curl -LsSf https://astral.sh/uv/install.sh | sh`
+- Create or recreate the venv with Python 3.14:
+  ```bash
+  uv python install 3.14
+  uv venv --python 3.14 .venv
+  ```
+- Install dependencies from the pinned lock list:
+  ```bash
+  uv pip install -r requirements.txt
+  ```
+- Run project Python through that venv: `.venv/Scripts/python.exe` on Windows, `.venv/bin/python` on macOS / Linux.
+
 ## Module Boundaries (`apps/`, `utils/`, `extensions/`)
 
 - **Django apps (`apps/`)**: Follow all facade rules below — prefer project facades under `extensions/` over importing directly from Django or DRF.

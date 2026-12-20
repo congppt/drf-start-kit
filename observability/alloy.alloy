@@ -1,4 +1,5 @@
-// Receive traces from the app and forward them to Tempo.
+// Receive traces and metrics from the app.
+// Traces go to Tempo. Metrics are converted to Prometheus format and remote-written.
 // Tail every log file logtee keeps. Rotation leaves a finished file at the
 // same path and writes later lines to a new path, for example server.log.2.
 // Positions are stored by path under --storage.path, so a restart continues
@@ -11,7 +12,8 @@ otelcol.receiver.otlp "default" {
   }
 
   output {
-    traces = [otelcol.exporter.otlp.tempo.input]
+    traces  = [otelcol.exporter.otlp.tempo.input]
+    metrics = [otelcol.exporter.prometheus.default.input]
   }
 }
 
@@ -21,6 +23,16 @@ otelcol.exporter.otlp "tempo" {
     tls {
       insecure = true
     }
+  }
+}
+
+otelcol.exporter.prometheus "default" {
+  forward_to = [prometheus.remote_write.default.receiver]
+}
+
+prometheus.remote_write "default" {
+  endpoint {
+    url = "http://prometheus:9090/api/v1/write"
   }
 }
 

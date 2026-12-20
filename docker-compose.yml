@@ -14,6 +14,7 @@ x-app-environment: &app-environment
   HUEY_WORKERS: ${HUEY_WORKERS:-6}
   OTEL_SERVICE_NAME: ${OTEL_SERVICE_NAME:-backend-app}
   OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://alloy:4317
+  OTEL_EXPORTER_OTLP_METRICS_ENDPOINT: http://alloy:4317
   OTEL_EXPORTER_OTLP_PROTOCOL: grpc
 
 x-app-build: &app-build
@@ -205,14 +206,28 @@ services:
     depends_on:
       - loki
       - tempo
+      - prometheus
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    container_name: backend-app-prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --web.enable-remote-write-receiver
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
     restart: unless-stopped
 
   grafana:
     image: grafana/grafana:13.4.0
     container_name: backend-app-grafana
     environment:
-      GF_AUTH_ANONYMOUS_ENABLED: "true"
-      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?GRAFANA_ADMIN_PASSWORD is required}
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
       GF_USERS_ALLOW_SIGN_UP: "false"
     volumes:
       - ./observability/grafana-datasources.yaml:/etc/grafana/provisioning/datasources/datasources.yaml:ro
@@ -222,6 +237,7 @@ services:
     depends_on:
       - tempo
       - loki
+      - prometheus
     restart: unless-stopped
 
 volumes:
@@ -230,6 +246,7 @@ volumes:
   rustfs-data:
   tempo-data:
   loki-data:
+  prometheus-data:
   alloy-data:
   grafana-data:
   app-logs:

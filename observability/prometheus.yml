@@ -1,0 +1,4 @@
+# Alloy remote-writes metrics converted from OTLP.
+# The app does not expose a scrape endpoint, so this file has no scrape targets.
+global:
+  scrape_interval: 15s
