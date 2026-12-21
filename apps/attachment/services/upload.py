@@ -7,8 +7,6 @@ import uuid
 from collections.abc import Sequence
 from datetime import timedelta
 
-from rest_framework.exceptions import PermissionDenied
-
 from django.conf import settings
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ImproperlyConfigured
@@ -21,6 +19,7 @@ from extensions.audit import PerformedBy, extract_actor_identifier
 from extensions.exceptions.application import Conflict
 from extensions.storage import ObjectStorageCapabilities
 
+from ..exceptions import AssetNotOwned
 from ..models import FileAsset, FileAttachment, FileAttachmentMixin, UploadStatus
 from .delete import clear_attachments
 
@@ -175,7 +174,7 @@ def save_assets(
 
     File-type policy belongs in the presentation serializer. For direct upload,
     storage metadata (size / content type) is checked here. Raises
-    ``PermissionDenied`` when the actor may not claim an asset, ``Conflict``
+    ``AssetNotOwned`` when the actor may not claim an asset, ``Conflict``
     when a stored object is missing or does not match. Status is updated in bulk.
     """
     if not assets:
@@ -184,7 +183,7 @@ def save_assets(
     to_update: list[FileAsset] = []
     for asset in assets:
         if asset.created_by != actor_id or asset.is_public != is_public:
-            raise PermissionDenied(_("Please choose a file that you uploaded."))
+            raise AssetNotOwned(_("Please choose a file that you uploaded."))
         _verify_stored_asset(asset)
         if asset.status != UploadStatus.READY:
             asset.status = UploadStatus.READY

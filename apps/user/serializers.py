@@ -8,6 +8,7 @@ from django.contrib.auth import password_validation
 from django.utils.translation import gettext_lazy as _
 from extensions import serializers, validators
 from extensions.exceptions.presentation import ValidationError
+from utils.sentinel import UNSET
 
 from . import services
 from .models import User
@@ -63,18 +64,18 @@ class UserUpdateSerializer(serializers.ModelSerializer):
     def update(self, instance: User, validated_data: dict):
         # Explicit per field: the writable set is pinned here, so a new model
         # field never reaches the service without a deliberate mapping.
-        return services.update_user(
-            instance,
-            groups=validated_data.get("groups"),
-            email=validated_data.get("email"),
-            first_name=validated_data.get("first_name"),
-            last_name=validated_data.get("last_name"),
-            department=validated_data.get("department"),
-            preferences=validated_data.get("preferences"),
-            is_active=validated_data.get("is_active"),
-            is_staff=validated_data.get("is_staff"),
-            is_superuser=validated_data.get("is_superuser"),
+        command = services.UpdateUserCommand(
+            groups=validated_data.get("groups", UNSET),
+            email=validated_data.get("email", UNSET),
+            first_name=validated_data.get("first_name", UNSET),
+            last_name=validated_data.get("last_name", UNSET),
+            department=validated_data.get("department", UNSET),
+            preferences=validated_data.get("preferences", UNSET),
+            is_active=validated_data.get("is_active", UNSET),
+            is_staff=validated_data.get("is_staff", UNSET),
+            is_superuser=validated_data.get("is_superuser", UNSET),
         )
+        return services.update_user(instance, command)
 
 
 class UserCreateSerializer(UserUpdateSerializer):
@@ -96,17 +97,19 @@ class UserCreateSerializer(UserUpdateSerializer):
 
     def create(self, validated_data: dict):
         return services.create_user(
-            username=validated_data["username"],
-            password=validated_data["password"],
-            groups=validated_data["groups"],
-            department=validated_data["department"],
-            email=validated_data.get("email", ""),
-            first_name=validated_data.get("first_name", ""),
-            last_name=validated_data.get("last_name", ""),
-            preferences=validated_data.get("preferences"),
-            is_active=validated_data.get("is_active", True),
-            is_staff=validated_data.get("is_staff", False),
-            is_superuser=validated_data.get("is_superuser", False),
+            services.CreateUserCommand(
+                username=validated_data["username"],
+                password=validated_data["password"],
+                groups=validated_data["groups"],
+                department=validated_data["department"],
+                email=validated_data.get("email", ""),
+                first_name=validated_data.get("first_name", ""),
+                last_name=validated_data.get("last_name", ""),
+                preferences=validated_data.get("preferences") or {},
+                is_active=validated_data.get("is_active", True),
+                is_staff=validated_data.get("is_staff", False),
+                is_superuser=validated_data.get("is_superuser", False),
+            )
         )
 
 
@@ -136,14 +139,17 @@ class UserSelfUpdateSerializer(UserAvatarFilePolicy, UserUpdateSerializer):
         return value
 
     def update(self, instance: User, validated_data: dict):
-        return services.update_user_self(
+        command = services.UpdateOwnProfileCommand(
+            email=validated_data.get("email", UNSET),
+            first_name=validated_data.get("first_name", UNSET),
+            last_name=validated_data.get("last_name", UNSET),
+            preferences=validated_data.get("preferences", UNSET),
+        )
+        return services.update_own_profile(
             instance,
+            command,
             avatar=validated_data.get("avatar"),
             is_public=self.is_public,
-            email=validated_data.get("email"),
-            first_name=validated_data.get("first_name"),
-            last_name=validated_data.get("last_name"),
-            preferences=validated_data.get("preferences"),
         )
 
 

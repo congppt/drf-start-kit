@@ -1,6 +1,7 @@
 from django.utils.translation import gettext_lazy as _
 from extensions import serializers
 from extensions.exceptions.presentation import ValidationError
+from utils.sentinel import UNSET
 
 from . import services
 from .models import Department, DepartmentStatus
@@ -48,6 +49,6 @@ class DepartmentSerializer(serializers.HierarchySerializer):
         return services.update_department(
             instance,
             name=validated_data.get("name"),
-            parent=validated_data["parent"] if "parent" in validated_data else services.UNSET,
+            parent=validated_data["parent"] if "parent" in validated_data else UNSET,
             status=validated_data.get("status"),
         )

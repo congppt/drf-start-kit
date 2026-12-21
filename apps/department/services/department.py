@@ -14,22 +14,12 @@ maintains it (deactivating a node takes its whole active subtree down), so
 checking the immediate parent is sufficient.
 """
 
-from typing import Final
-
 from django.db import transaction
 from django.utils.translation import gettext_lazy as _
 from extensions.exceptions.application import Conflict
+from utils.sentinel import UNSET, Unset
 
 from ..models import Department, DepartmentStatus
-
-
-class _Unset:
-    """Marks an omitted argument, so ``parent=None`` still means "move to root"."""
-
-    __slots__ = ()
-
-
-UNSET: Final = _Unset()
 
 # new status -> (descendant status to rewrite, status it becomes)
 _CASCADE: dict[DepartmentStatus, tuple[DepartmentStatus, DepartmentStatus]] = {
@@ -61,7 +51,7 @@ def update_department(
     department: Department,
     *,
     name: str | None = None,
-    parent: Department | None | _Unset = UNSET,
+    parent: Department | None | Unset = UNSET,
     status: DepartmentStatus | None = None,
 ) -> Department:
     """Update the editable fields of ``department``; omitted ones stay unchanged.
