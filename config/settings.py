@@ -70,16 +70,9 @@ INSTALLED_APPS = [
 REST_FRAMEWORK = {
     "EXCEPTION_HANDLER": "extensions.exceptions.handler.exception_handler",
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
-    "DEFAULT_RENDERER_CLASSES": (
-        "djangorestframework_camel_case.render.CamelCaseJSONRenderer",
-        # 'djangorestframework_camel_case.render.CamelCaseBrowsableAPIRenderer',
-    ),
+    "DEFAULT_RENDERER_CLASSES": ("djangorestframework_camel_case.render.CamelCaseJSONRenderer",),
     "JSON_UNDERSCOREIZE": {"no_underscore_before_number": True, "ignore_fields": []},
-    "DEFAULT_PARSER_CLASSES": (
-        # 'djangorestframework_camel_case.parser.CamelCaseFormParser',
-        # 'djangorestframework_camel_case.parser.CamelCaseMultiPartParser',
-        "djangorestframework_camel_case.parser.CamelCaseJSONParser",
-    ),
+    "DEFAULT_PARSER_CLASSES": ("djangorestframework_camel_case.parser.CamelCaseJSONParser",),
     "DEFAULT_AUTHENTICATION_CLASSES": ("extensions.auth.JWTAuthentication",),
     "DEFAULT_FILTER_BACKENDS": [
         "extensions.filters.DjangoFilterBackend",
@@ -110,7 +103,6 @@ JSON_CAMEL_CASE = {"RENDERER_CLASS": "drf_orjson_renderer.renderers.ORJSONRender
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
-    # 'django.contrib.sessions.middleware.SessionMiddleware',
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -202,7 +194,7 @@ CACHES = {
 
 SIMPLE_JWT = {
     "TOKEN_OBTAIN_SERIALIZER": "apps.identity.serializers.TokenSerializer",
-    "USER_AUTHENTICATION_RULE": "apps.user.authentication.user_can_authenticate",
+    "USER_AUTHENTICATION_RULE": "apps.identity.auth_policy.user_can_authenticate",
     "ACCESS_TOKEN_LIFETIME": timedelta(days=30) if DEBUG else timedelta(minutes=5),
     "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
     "ROTATE_REFRESH_TOKENS": True,

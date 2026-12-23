@@ -7,22 +7,18 @@ class UserConfig(AppConfig):
 
     def ready(self):
         from django.db.models.signals import post_migrate
+        from rest_framework_simplejwt.authentication import default_user_authentication_rule
 
+        from apps.identity.auth_policy import register_authentication_rule
+
+        # This app owns ``is_active``, so it contributes the account half of
+        # identity's login gate.
+        register_authentication_rule(default_user_authentication_rule)
         post_migrate.connect(_ensure_root_user_on_migrate, sender=self)
 
 
 def _ensure_root_user_on_migrate(sender, using, **kwargs):
-    """Bootstrap the root account after a deploy.
-
-    One of the sanctioned ``post_migrate`` receivers (see AGENTS.md):
-    ``entrypoint.sh`` and the compose ``migrate`` service run ``manage.py
-    migrate`` and nothing else, so without it a fresh deployment has no account
-    to log in with.
-
-    The account is this app's; its unit is not. ``apps.department`` places it
-    with its own receiver, which calls :func:`ensure_root_user` first, so the
-    two do not depend on ``INSTALLED_APPS`` order and either works alone.
-    """
+    """Bootstrap the root account after a deploy."""
     if using != "default":
         return
 

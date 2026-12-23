@@ -10,9 +10,13 @@ class DepartmentConfig(AppConfig):
     def ready(self):
         from django.db.models.signals import post_migrate
 
+        from apps.identity.auth_policy import register_authentication_rule
+
+        from .authentication import has_active_primary_department
         from .models import DepartmentStatus
 
         register_choices(DepartmentStatus)
+        register_authentication_rule(has_active_primary_department)
         post_migrate.connect(_ensure_root_department_on_migrate, sender=self)
 
 
