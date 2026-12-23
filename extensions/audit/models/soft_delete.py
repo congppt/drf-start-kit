@@ -11,7 +11,7 @@ from collections.abc import Iterable
 from django.db import models
 from django.db.models import manager
 from extensions.models.fields import DateTimeField
-from extensions.time import clock
+from extensions import time
 
 from .actors import (
     PerformedBy,
@@ -44,7 +44,7 @@ class SoftDeleteQuerySet(models.QuerySet):
         actor = resolve_performed_by(performed_by)
         return self._soft_delete_update(
             is_deleted=True,
-            deleted_at=clock.now(),
+            deleted_at=time.now(),
             deleted_by=extract_actor_identifier(actor),
         )
 
@@ -86,15 +86,15 @@ class SoftDeleteModel(models.Model):
         if kwargs:
             raise TypeError(f"SoftDeleteModel.delete() got unexpected keyword arguments: {sorted(kwargs)}")
 
-        now = clock.now()
+        timestamp = time.now()
         identifier = extract_actor_identifier(actor)
         type(self).objects.filter(pk=self.pk)._soft_delete_update(
             is_deleted=True,
-            deleted_at=now,
+            deleted_at=timestamp,
             deleted_by=identifier,
         )
         self.is_deleted = True
-        self.deleted_at = now
+        self.deleted_at = timestamp
         self.deleted_by = identifier
 
     def restore(self):

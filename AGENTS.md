@@ -28,14 +28,16 @@ Coding conventions for this repository.
 
 ## Time & Clock (`apps/`)
 
-- Use `clock` from `extensions.time` instead of `django.utils.timezone`:
+- Import time helpers from `extensions.time` instead of calling `django.utils.timezone` directly:
   ```python
-  from extensions.time import clock
+  from extensions import time
 
-  now = clock.now()
-  today = clock.local_date()
+  current = time.now()
+  today = time.local_date()
   ```
-- Do not call `timezone.now()`, `timezone.localtime()`, `timezone.localdate()`, or `timezone.make_aware()` directly; use `clock` methods (`now`, `is_past`, `is_future`, `ensure_aware`, `local_date`, `local_time`, `combine_local`, `parse`).
+- Use the module-level functions (`now`, `is_past`, `is_future`, `ensure_aware`, `local_date`, `local_time`, `combine_local`, `parse`); they read the instant from the swappable `clock` source.
+- Do not call `timezone.now()`, `timezone.localtime()`, `timezone.localdate()`, or `timezone.make_aware()` directly.
+- In model field defaults always use `default=time.now` (the module-level function)
 
 ## Exceptions (`apps/`)
 
