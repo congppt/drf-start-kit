@@ -16,6 +16,20 @@ Coding conventions for this repository.
 - If approval is not given, do not edit. Prefer implementing the behavior in the app under `apps/`, or ask the user how to proceed.
 - Do not modify `extensions/` merely to make a local app change easier.
 
+## Signals & Side Effects
+
+- **Never** use Django signals for business logic or side effects: `post_save` / `pre_save` / `post_delete` / `pre_delete` / `m2m_changed` / `user_logged_in` / `request_started` / `pre_migrate` / `post_migrate`, and anything else from `django.db.models.signals` or `django.core.signals`.
+- **Bulk paths do not emit them.** `QuerySet.update()`, `QuerySet.delete()`, `bulk_create()`, and `bulk_update()` bypass `Model.save()` / `Model.delete()`, so a receiver silently misses exactly the writes that touch the most rows. The handler looks correct in a single-row test and never runs in production.
+- **They fragment business logic.** Effects end up split between the service that writes and a receiver registered in an unrelated `apps.py`, invisible at the call site, impossible to read in one pass, and hard to test without booting the whole app registry.
+- Do the side effect **explicitly**: call it from the service that performs the write, or enqueue a background job (Huey) / publish a message to the queue — scheduled with `transaction.on_commit` so it runs only after the write commits.
+- A module that must react to another app's writes subscribes to an **explicit domain event** emitted by that app's service, never to a model signal.
+- **One exception: deploy bootstrap.** `post_migrate` may be used for an idempotent "the app must work right after `migrate`" step — root department, root account, default groups, permission rows — because no developer should have to run a command by hand after a deploy. Conditions:
+  - registered in exactly one app's `AppConfig.ready()`, with a named receiver and a docstring saying why;
+  - idempotent and safe on every `migrate`, including one with nothing to apply;
+  - no domain logic, no cache invalidation, no notifications, no writes to business tables;
+  - guards the database alias (`using != "default"`).
+- Everything else stays explicit. A receiver that reacts to a model write is still banned, and so is any `*_migrate` receiver carrying business logic.
+
 ## Python Environment
 
 - **Must** use the project virtualenv at `.venv`. Do not install project packages into the system Python, user site-packages, or any other environment.

@@ -13,3 +13,20 @@ class DepartmentConfig(AppConfig):
         from .models import DepartmentStatus
 
         register_choices(DepartmentStatus)
+        post_migrate.connect(_ensure_root_department_on_migrate, sender=self)
+
+
+def _ensure_root_department_on_migrate(sender, using, **kwargs):
+    """Bootstrap ``ROOT`` and place the root account inside it.
+
+    One of the sanctioned ``post_migrate`` receivers (see AGENTS.md). The unit
+    is this app's; the account is the user app's, ensured here through
+    :func:`ensure_root_user` so this receiver works whether or not the user
+    receiver already ran.
+    """
+    if using != "default":
+        return
+
+    from .services import ensure_root_department
+
+    ensure_root_department()

@@ -17,10 +17,14 @@ _MEMBER_PERMISSIONS: frozenset[str] = frozenset()
 
 _ADMIN_PERMISSIONS: frozenset[str] = _MEMBER_PERMISSIONS | frozenset(
     {
+        # user app
         "user.view_user",
-        "user.add_user",
         "user.change_user",
         "user.delete_user",
+        # department app
+        "department.view_department",
+        "department.change_department",
+        "department.delete_department",
     }
 )
 

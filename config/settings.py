@@ -61,10 +61,10 @@ INSTALLED_APPS = [
     # Apps
     "apps.shared_kernel",
     "apps.attachment",  # optional app for storing files
-    "apps.department",
-    "apps.user",
     "apps.identity",
+    "apps.user",
     "apps.notification",
+    "apps.department",
 ]
 
 REST_FRAMEWORK = {

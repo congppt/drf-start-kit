@@ -28,7 +28,25 @@ def _permission_pks_by_qualified_codename(codenames: frozenset[str]) -> dict[str
     return by_qualified
 
 
+def _ensure_permissions() -> None:
+    """Ensure app's permissions are created even before they get installed.
+
+    ``post_migrate`` creates an app's permissions in that app's own send, in
+    ``INSTALLED_APPS`` order, so permission bootstrap that runs earlier sees a partial
+    set and ``_permission_pks_by_qualified_codename`` raises ``NotFound``.
+    Creating them here removes that dependency on app order. Idempotent: the
+    rows that already exist are skipped.
+    """
+    from django.apps import apps as django_apps
+    from django.contrib.auth.management import create_permissions
+
+    for app_config in django_apps.get_app_configs():
+        create_permissions(app_config, verbosity=0, interactive=False)
+
+
 def ensure_default_groups() -> None:
+    _ensure_permissions()
+
     all_codenames = frozenset(
         codename for spec in defaults.DEFAULT_GROUPS.values() for codename in spec.permissions
     )
