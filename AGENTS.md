@@ -2,6 +2,20 @@
 
 Coding conventions for this repository.
 
+## Git & Commits
+
+- **Never** commit, push, amend, tag, or create branches unless the user explicitly orders it in that turn.
+- Do not run `git add`, `git commit`, or `git push` "to be safe" after finishing work. Leave changes in the working tree and report them.
+- Read-only git (`status`, `diff`, `log`, `show`) is fine for investigation.
+- When the user does ask for a commit, commit only the changes made for the current task; never sweep in unrelated or in-progress edits.
+
+## Shared Module (`extensions/`)
+
+- `extensions/` is a **shared, cross-app module**. Do not edit anything under `extensions/` on your own initiative.
+- To change `extensions/`, first present: the reason (bug, missing capability, caller need), the exact files/symbols to change, and the impact on existing apps that import them. Then **wait for explicit approval** before editing.
+- If approval is not given, do not edit. Prefer implementing the behavior in the app under `apps/`, or ask the user how to proceed.
+- Do not modify `extensions/` merely to make a local app change easier.
+
 ## Python Environment
 
 - **Must** use the project virtualenv at `.venv`. Do not install project packages into the system Python, user site-packages, or any other environment.
