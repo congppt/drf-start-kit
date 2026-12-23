@@ -5,7 +5,7 @@ facts the answer depends on, so the apps that do register their own rule from
 ``AppConfig.ready``:
 
     register_authentication_rule(default_user_authentication_rule)  # apps.user
-    register_authentication_rule(has_active_primary_department)     # apps.department
+    register_authentication_rule(has_active_membership)             # apps.department
 
 Set ``SIMPLE_JWT["USER_AUTHENTICATION_RULE"]`` to :func:`user_can_authenticate`.
 """

@@ -1,10 +1,12 @@
+import logging
+
 from django.db import transaction
 
 from apps.identity import defaults
 from apps.identity.models import Group, Permission
-from extensions.exceptions.application import NotFound
 from extensions.models import expressions
 
+logger = logging.getLogger(__name__)
 
 def _permission_pks_by_qualified_codename(codenames: frozenset[str]) -> dict[str, int]:
     if not codenames:
@@ -20,10 +22,9 @@ def _permission_pks_by_qualified_codename(codenames: frozenset[str]) -> dict[str
     }
     missing = codenames - by_qualified.keys()
     if missing:
-        qualified = next(iter(sorted(missing)))
-        app_label, codename = qualified.split(".", 1)
-        raise NotFound(
-            f"Permission matching query does not exist (app_label={app_label!r}, codename={codename!r})."
+        logger.warning(
+            "Skipping permissions that do not exist (app not installed, or codename typo): %s",
+            ", ".join(sorted(missing)),
         )
     return by_qualified
 

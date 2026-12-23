@@ -1,8 +1,9 @@
 """Default seed values for identity bootstrap (post_migrate ensure).
 
 `permissions` entries are `app_label.codename` strings resolved against installed
-apps at migrate time. A missing codename raises ``DoesNotExist`` when permissions
-are resolved.
+apps at migrate time. A codename whose app is not installed is skipped with a
+warning, so an optional app can be removed without editing this module — the
+group simply stops granting permissions that no longer exist.
 
 Group ``pk`` values are fixed across environments so callers can map ``MEMBER_GROUP_NAME``
 (and other names) to an id without querying ``Group``.

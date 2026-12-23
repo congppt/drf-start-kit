@@ -1,28 +1,28 @@
 """Helpers shared by this app's service use cases."""
 
 import logging
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from typing import Any
 
 from django.db import IntegrityError
 from django.utils.translation import gettext_lazy as _
 from extensions.exceptions.application import Conflict
-from utils.sentinel import UNSET
 
 logger = logging.getLogger(__name__)
 
 
-def apply_fields(instance: Any, command: Any, fields: Iterable[str]) -> list[str]:
-    """Copy every non-``UNSET`` field of ``command`` onto ``instance``.
+def apply_fields(instance: Any, validated_data: Mapping[str, Any], fields: Iterable[str]) -> list[str]:
+    """Copy every field present in ``validated_data`` onto ``instance``.
 
-    Returns the names written, so the caller can pass them to
-    ``save(update_fields=...)`` and skip the write when nothing changed.
+    An absent key leaves the attribute untouched, which is what separates a
+    ``PATCH`` that omits a field from one that clears it. Returns the names
+    written, so the caller can pass them to ``save(update_fields=...)`` and skip
+    the write when nothing changed.
     """
     changed: list[str] = []
     for name in fields:
-        value = getattr(command, name)
-        if value is not UNSET:
-            setattr(instance, name, value)
+        if name in validated_data:
+            setattr(instance, name, validated_data[name])
             changed.append(name)
     return changed
 

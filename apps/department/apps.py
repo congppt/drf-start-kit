@@ -12,25 +12,24 @@ class DepartmentConfig(AppConfig):
 
         from apps.identity.auth_policy import register_authentication_rule
 
-        # from .authentication import has_active_primary_department
         from .models import DepartmentStatus
+        from .policies import has_active_membership
 
         register_choices(DepartmentStatus)
-        # register_authentication_rule(has_active_primary_department)
-        post_migrate.connect(_ensure_root_department_on_migrate, sender=self)
+        register_authentication_rule(has_active_membership)
+        post_migrate.connect(_ensure_root_membership_on_migrate, sender=self)
 
 
-def _ensure_root_department_on_migrate(sender, using, **kwargs):
-    """Bootstrap ``ROOT`` and place the root account inside it.
+def _ensure_root_membership_on_migrate(sender, using, **kwargs):
+    """Bootstrap ``ROOT`` and, when root has no placement, put the root account in it.
 
-    One of the sanctioned ``post_migrate`` receivers (see AGENTS.md). The unit
-    is this app's; the account is the user app's, ensured here through
-    :func:`ensure_root_user` so this receiver works whether or not the user
-    receiver already ran.
+    One of the sanctioned ``post_migrate`` receivers (see AGENTS.md). Both rows
+    are ensured here rather than assumed: this receiver may run on a fresh
+    database, and it is the only place that knows a root account needs a unit.
     """
     if using != "default":
         return
 
-    from .services import ensure_root_department
+    from .services import ensure_root_membership
 
-    ensure_root_department()
+    ensure_root_membership()

@@ -1,14 +1,12 @@
 from apps.attachment.models import FileAsset, UploadStatus
 from apps.attachment.serializers import FileClientUploadSerializer, FilePolicyMixin
 from apps.attachment.services import get_asset_download_url
-from apps.department.models import Department, DepartmentStatus
 from apps.identity.models import Group
 from apps.identity.serializers import PermissionSerializer
 from django.contrib.auth import password_validation
 from django.utils.translation import gettext_lazy as _
 from extensions import serializers, validators
 from extensions.exceptions.presentation import ValidationError
-from utils.sentinel import UNSET
 
 from . import services
 from .models import User
@@ -38,13 +36,8 @@ class UserSerializer(serializers.ExcludeDeleteModelSerializer):
         return get_asset_download_url(file_asset)
 
 
-class UserUpdateSerializer(serializers.ModelSerializer):
+class UserUpdateSerializer(serializers.ExcludeAuditableModelSerializer):
     groups = serializers.PrimaryKeyRelatedField(many=True, queryset=Group.objects.all())
-    # Only an active department may receive members.
-    department = serializers.PrimaryKeyRelatedField(
-        queryset=Department.objects.filter(status=DepartmentStatus.ACTIVE),
-        required=False,
-    )
     preferences = UserPreferencesSerializer(required=False)
 
     class Meta:
@@ -62,29 +55,14 @@ class UserUpdateSerializer(serializers.ModelSerializer):
         return value
 
     def update(self, instance: User, validated_data: dict):
-        # Explicit per field: the writable set is pinned here, so a new model
-        # field never reaches the service without a deliberate mapping.
-        command = services.UpdateUserCommand(
-            groups=validated_data.get("groups", UNSET),
-            email=validated_data.get("email", UNSET),
-            first_name=validated_data.get("first_name", UNSET),
-            last_name=validated_data.get("last_name", UNSET),
-            department=validated_data.get("department", UNSET),
-            preferences=validated_data.get("preferences", UNSET),
-            is_active=validated_data.get("is_active", UNSET),
-            is_staff=validated_data.get("is_staff", UNSET),
-            is_superuser=validated_data.get("is_superuser", UNSET),
-        )
-        return services.update_user(instance, command)
+        # ``groups`` is a M2M, not a column, so it leaves the mapping before the
+        # row update: ``None`` (omitted) keeps them, ``[]`` clears them.
+        groups = validated_data.pop("groups", None)
+        return services.update_user(instance, validated_data, groups=groups)
 
 
 class UserCreateSerializer(UserUpdateSerializer):
     password = serializers.CharField(validators=[password_validation.validate_password])
-    # ``department`` is NOT NULL on the model: required here, still active-only.
-    department = serializers.PrimaryKeyRelatedField(
-        queryset=Department.objects.filter(status=DepartmentStatus.ACTIVE),
-        required=True,
-    )
 
     class Meta:
         model = User
@@ -96,21 +74,8 @@ class UserCreateSerializer(UserUpdateSerializer):
         return value
 
     def create(self, validated_data: dict):
-        return services.create_user(
-            services.CreateUserCommand(
-                username=validated_data["username"],
-                password=validated_data["password"],
-                groups=validated_data["groups"],
-                department=validated_data["department"],
-                email=validated_data.get("email", ""),
-                first_name=validated_data.get("first_name", ""),
-                last_name=validated_data.get("last_name", ""),
-                preferences=validated_data.get("preferences") or {},
-                is_active=validated_data.get("is_active", True),
-                is_staff=validated_data.get("is_staff", False),
-                is_superuser=validated_data.get("is_superuser", False),
-            )
-        )
+        groups = validated_data.pop("groups")
+        return services.create_user(validated_data, groups=groups)
 
 
 class UserAvatarFilePolicy(FilePolicyMixin):
@@ -119,17 +84,22 @@ class UserAvatarFilePolicy(FilePolicyMixin):
 
 
 class UserSelfUpdateSerializer(UserAvatarFilePolicy, UserUpdateSerializer):
+    # ``allow_null`` makes an explicit ``null`` mean "remove my avatar"; an
+    # absent key still means "leave it alone".
     avatar = serializers.PrimaryKeyRelatedField(
         queryset=FileAsset.objects.filter(attachments__isnull=True),
         write_only=True,
         required=False,
+        allow_null=True,
     )
 
     class Meta:
         model = User
         fields = ["first_name", "last_name", "email", "preferences", "avatar"]
 
-    def validate_avatar(self, value: FileAsset):
+    def validate_avatar(self, value: FileAsset | None):
+        if value is None:
+            return None
         self.check_file(value.name)
         qs = User.all_objects.filter(avatar=value)
         if self.instance is not None:
@@ -139,18 +109,7 @@ class UserSelfUpdateSerializer(UserAvatarFilePolicy, UserUpdateSerializer):
         return value
 
     def update(self, instance: User, validated_data: dict):
-        command = services.UpdateOwnProfileCommand(
-            email=validated_data.get("email", UNSET),
-            first_name=validated_data.get("first_name", UNSET),
-            last_name=validated_data.get("last_name", UNSET),
-            preferences=validated_data.get("preferences", UNSET),
-        )
-        return services.update_own_profile(
-            instance,
-            command,
-            avatar=validated_data.get("avatar"),
-            is_public=self.is_public,
-        )
+        return services.update_own_profile(instance, validated_data)
 
 
 class UserSelfSerializer(serializers.Serializer):
