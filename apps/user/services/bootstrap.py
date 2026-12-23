@@ -8,6 +8,7 @@ _SYS_ENSURE_ROOT_USER = SystemActor("user", "ensure-root-user")
 
 
 def ensure_root_user() -> User:
+    """Create or repair the deploy's root account."""
     ensure_default_groups()
 
     username = env.ROOT_USERNAME

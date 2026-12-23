@@ -8,7 +8,9 @@ from extensions.models import expressions
 
 logger = logging.getLogger(__name__)
 
-def _permission_pks_by_qualified_codename(codenames: frozenset[str]) -> dict[str, int]:
+
+def _resolve_permissions_by_codenames(codenames: frozenset[str]) -> dict[str, int]:
+    """Map ``app_label.codename`` to permission pk, skipping the unresolvable ones."""
     if not codenames:
         return {}
     query = expressions.Q()
@@ -34,8 +36,7 @@ def _ensure_permissions() -> None:
 
     ``post_migrate`` creates an app's permissions in that app's own send, in
     ``INSTALLED_APPS`` order, so permission bootstrap that runs earlier sees a partial
-    set and ``_permission_pks_by_qualified_codename`` raises ``NotFound``.
-    Creating them here removes that dependency on app order. Idempotent: the
+    set. Creating them here removes that dependency on app order. Idempotent: the
     rows that already exist are skipped.
     """
     from django.apps import apps as django_apps
@@ -51,7 +52,7 @@ def ensure_default_groups() -> None:
     all_codenames = frozenset(
         codename for spec in defaults.DEFAULT_GROUPS.values() for codename in spec.permissions
     )
-    permission_pk_by_codename = _permission_pks_by_qualified_codename(all_codenames)
+    permission_codename_map = _resolve_permissions_by_codenames(all_codenames)
 
     with transaction.atomic():
         for name, spec in defaults.DEFAULT_GROUPS.items():
@@ -63,4 +64,8 @@ def ensure_default_groups() -> None:
             else:
                 group = Group.objects.create(pk=spec.pk, name=name)
 
-            group.permissions.set(permission_pk_by_codename[qualified] for qualified in spec.permissions)
+            group.permissions.set(
+                permission_codename_map[qualified]
+                for qualified in spec.permissions
+                if qualified in permission_codename_map
+            )
