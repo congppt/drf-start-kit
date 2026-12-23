@@ -57,17 +57,10 @@ class User(models.SoftDeleteAuditableModel, AbstractUser):
     avatar = models.ForeignKey(
         "attachment.FileAsset",
         null=True,
-        blank=True,
         on_delete=models.SET_NULL,
         related_name="+",
     )
     AVATAR_IS_PUBLIC = True
-    department = models.ForeignKey(
-        "department.Department",
-        blank=True,
-        on_delete=models.PROTECT,
-        related_name="users",
-    )
     preferences = models.JSONField(default=dict)
 
     class Meta(AbstractUser.Meta):

@@ -19,7 +19,6 @@ class HierarchyMixin(models.Model):
     parent = models.ForeignKey(
         "self",
         null=True,
-        blank=True,
         on_delete=models.PROTECT,
         related_name="children",
     )

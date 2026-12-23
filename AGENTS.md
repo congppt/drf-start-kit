@@ -103,6 +103,42 @@ Coding conventions for this repository.
   from extensions.models.expressions import Count, F, Q, QuerySet, Value
   ```
 
+### `blank=` is banned, repo-wide
+
+- **Never pass `blank=True` or `blank=False` to any model field, anywhere** — `apps/`, `extensions/`, `utils/`, any field type (`DateTimeField`, `ForeignKey`, `CharField`, `TextField`, `ManyToManyField`, `GeneratedField`). No exceptions for "DRF needs it", "admin looks nicer", "it's a text field".
+- A column is either **nullable** (`null=True`; "no value" is a real state the API accepts) or **required** (`null=False`; every write carries a real value, via `default=` when one can be derived). There is no third "optional but not null" state — `blank` invents one that only Django forms and the admin understand, and nothing in this repo reads it: no admin, no `ModelForm`, no `full_clean()`.
+- What DRF actually derives: `required=False` from `has_default() or null`, `allow_null` from `null`, and `allow_blank` from `blank` **on `CharField`/`TextField` only** (`rest_framework/utils/field_mapping.py`). So `blank=True` on a `DateTimeField`/`ForeignKey` is dead weight that misleads the next reader, and on a text field it silently turns `""` into an accepted value when the real intent was `null`.
+- An optional field's serializer behavior comes from `null=True` plus, when the write must be distinguishable from "omitted", an explicit `required=False` on the serializer field. Never from the model's `blank`.
+- `GeneratedField.__init__` sets `blank=True` itself; that is Django's internal kwargs handling, not a call site — do not pass it yourself.
+- Not the same thing: `allow_blank=True` on a **DRF field** (`extensions/filters/search.py` uses it to accept an empty `?search=`) is a serializer kwarg for a value that has no `NULL` state. That is fine. The ban is on the **model field** kwarg `blank=`, which only exists to describe form-level optionality.
+
+### Derived columns: one fact, one column
+
+- If a column's value is fully implied by other columns, it is **derived**: it must not be a hand-maintained field. "Open membership" from `ended_at IS NULL`, "closed" from a status value, "expired" from an end date — writing those by hand lets two columns disagree and nothing catches it.
+- Default choice: a `@property`, no column at all.
+- **The one exception: the derived value must be indexed or used in a constraint, and the source column is `NULL`-heavy.** A `NULL` predicate cannot be a plain index key or a portable partial-unique key, so materialize the flag as a **stored generated column** — the database computes it, so it still cannot drift:
+  ```python
+  ended_at = models.DateTimeField(null=True)
+  is_active = models.GeneratedField(
+      expression=Q(ended_at__isnull=True),
+      output_field=models.BooleanField(),
+      db_persist=True,
+      db_index=True,
+  )
+  ```
+- Then filters and constraints use the materialized flag, including partial unique constraints — correct precisely because the DB computes it:
+  ```python
+  models.UniqueConstraint(
+      fields=["user", "department"],
+      condition=Q(is_active=True),
+      name="uq_membership_open_user_department",
+  )
+  ```
+- Never store a derived flag as a plain `BooleanField(default=...)`, and never "keep it in sync" with a `CheckConstraint` — that is a second write path for the same fact. `CheckConstraint` exists to reject facts the DB must refuse, not to repair denormalization you chose.
+- A generated column is **read-only and silently so**: `QuerySet.update(is_active=...)` and `bulk_update(objs, ["is_active"])` are dropped without an error (no SQL / no-op), while raw SQL raises `column ... can only be updated to DEFAULT`. Never put a generated field in `update()`, `bulk_update()`, or `update_fields`. `GeneratedField` sets `editable=False`, so DRF maps it `read_only` — serializers may output it, never accept it, and closing/opening goes through the source column (`ended_at`).
+
+
+
 ## Unexpected File Changes / Context Mismatch
 
 - If a file on disk does not match your context memory, **do not** attempt to revert or restore it to the previous state.

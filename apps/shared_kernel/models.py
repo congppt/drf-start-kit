@@ -9,6 +9,7 @@ class SystemSetting(models.Model):
     value = models.CharField(max_length=150)
 
     class Meta:
+        abstract = True
         db_table = "app_system_setting"
 
 
@@ -23,4 +24,5 @@ class EntityMutationEvent(models.Model):
     performed_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        abstract = True
         db_table = "app_entity_mutation_event"
